@@ -115,8 +115,29 @@ APPROVED_V031 = (
 )
 
 
+APPROVED_V033 = (
+    '<color=#FF4040FF>当前版本为V0.3.3</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
+    '\n'
+    '<color=#00C3FFFF>本次修复与改进</color>\n'
+    '1.\xa0<color=#FF4040FF>尝试修复</color> <b>七日登录奖励及月签到卡死问题</b>。修复部分情况下领取签到奖励后持续加载、点击领取无响应或无法进入舰桥的问题。\n'
+    '2.\xa0<color=#00C3FFFF>优化</color> 七日登录奖励领取机制，现可按照累计登录天数依次补领此前未领取的奖励。\n'
+    '3.\xa0<color=#00C3FFFF>新增</color> 签到奖励暂存机制。当材料、角色碎片等达到持有上限时，超出部分将自动暂存，<color=#FF4040FF>腾出相应存储空间后重新登录游戏即可自动补发</color>。\n'
+    '4.\xa0<color=#00C3FFFF>优化</color> 月签到补签奖励结算提示、角色碎片同步及部分历史存档的签到数据兼容性。\n'
+    '5.\xa0<color=#00C3FFFF>更新</color> APK 应用图标及舰桥轮播图，启动器版本号新增 <b>B19</b> 前缀，用于区分不同开发版本，并同步调整相关项目链接。\n'
+    '\n'
+    '<color=#00C3FFFF>更新提示</color>\n'
+    '请导入 B19-V0.3.3 构建主包并选择 V0.3.3 配套补充资源包重新构建 APK；覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
+    '\n'
+    '<color=#00C3FFFF>问题反馈</color>\n'
+    '如遇异常，请提交issue，并尽可能提供游戏包版本、手机型号、操作步骤、使用角色及报错截图；涉及存档的问题，请同时保留并上传出错时的存档，方便复现与排查，感谢。\n'
+    '\n'
+    '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
+    '鸣谢 Hssssssssi，以及各位AI。'
+)
+
+
 APPROVED_V032 = (
-    '<color=#FF4040FF>当前版本为V0.3.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
+    '<color=#FF4040FF>该公告面向V0.3.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\u00a0<color=#FF4040FF>重构</color> <b>全新原生启动页</b>，精简首屏并优化资源包与存档导入流程，支持直接从存档弹窗新建或读取已有存档。\n'
@@ -146,6 +167,7 @@ class Bulletin020Test(unittest.TestCase):
         self.assertEqual(APPROVED_V030R1, bulletin.UPDATE_CONTENT_V030R1)
         self.assertEqual(APPROVED_V031, bulletin.UPDATE_CONTENT_V031)
         self.assertEqual(APPROVED_V032, bulletin.UPDATE_CONTENT_V032)
+        self.assertEqual(APPROVED_V033, bulletin.UPDATE_CONTENT_V033)
         self.assertEqual(APPROVED_V020, bulletin.UPDATE_CONTENT_V020)
         numbered = [line for line in APPROVED_V020R1.splitlines() if line[:2] in
                     ('1.', '2.', '3.')]
@@ -223,7 +245,7 @@ class Bulletin020Test(unittest.TestCase):
                 v020 = next(row for row in updates if row['title_button'] == '更新公告V0.2.0')
                 current = next(row for row in updates if row['title_button'] == '更新公告V0.2.0-r1')
                 self.assertGreater(current['weight'], v020['weight'])
-                expected = ['更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
+                expected = ['更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
                             '更新公告V0.2.0', '更新公告V0.1.7',
                             '更新公告V0.1.6', '更新公告V0.1.5', '更新公告V0.1.4',
                             '更新公告V0.1.3', '更新公告V0.1.2']

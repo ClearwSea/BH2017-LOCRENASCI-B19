@@ -143,7 +143,7 @@ UPDATE_CONTENT_V031 = (
 
 
 UPDATE_CONTENT_V032 = (
-    '<color=#FF4040FF>当前版本为V0.3.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
+    '<color=#FF4040FF>该公告面向V0.3.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\u00a0<color=#FF4040FF>重构</color> <b>全新原生启动页</b>，精简首屏并优化资源包与存档导入流程，支持直接从存档弹窗新建或读取已有存档。\n'
@@ -156,6 +156,27 @@ UPDATE_CONTENT_V032 = (
     '\n'
     '<color=#00C3FFFF>更新提示</color>\n'
     '请导入新版构建主包并沿用 V0.3.0-r1 配套补充资源包重新构建 APK；覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
+    '\n'
+    '<color=#00C3FFFF>问题反馈</color>\n'
+    '如遇异常，请提交issue，并尽可能提供游戏包版本、手机型号、操作步骤、使用角色及报错截图；涉及存档的问题，请同时保留并上传出错时的存档，方便复现与排查，感谢。\n'
+    '\n'
+    '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
+    '鸣谢 Hssssssssi，以及各位AI。'
+)
+
+
+UPDATE_CONTENT_V033 = (
+    '<color=#FF4040FF>当前版本为V0.3.3</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
+    '\n'
+    '<color=#00C3FFFF>本次修复与改进</color>\n'
+    '1.\xa0<color=#FF4040FF>尝试修复</color> <b>七日登录奖励及月签到卡死问题</b>。修复部分情况下领取签到奖励后持续加载、点击领取无响应或无法进入舰桥的问题。\n'
+    '2.\xa0<color=#00C3FFFF>优化</color> 七日登录奖励领取机制，现可按照累计登录天数依次补领此前未领取的奖励。\n'
+    '3.\xa0<color=#00C3FFFF>新增</color> 签到奖励暂存机制。当材料、角色碎片等达到持有上限时，超出部分将自动暂存，<color=#FF4040FF>腾出相应存储空间后重新登录游戏即可自动补发</color>。\n'
+    '4.\xa0<color=#00C3FFFF>优化</color> 月签到补签奖励结算提示、角色碎片同步及部分历史存档的签到数据兼容性。\n'
+    '5.\xa0<color=#00C3FFFF>更新</color> APK 应用图标及舰桥轮播图，启动器版本号新增 <b>B19</b> 前缀，用于区分不同开发版本，并同步调整相关项目链接。\n'
+    '\n'
+    '<color=#00C3FFFF>更新提示</color>\n'
+    '请导入 B19-V0.3.3 构建主包并选择 V0.3.3 配套补充资源包重新构建 APK；覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
     '\n'
     '<color=#00C3FFFF>问题反馈</color>\n'
     '如遇异常，请提交issue，并尽可能提供游戏包版本、手机型号、操作步骤、使用角色及报错截图；涉及存档的问题，请同时保留并上传出错时的存档，方便复现与排查，感谢。\n'
@@ -286,6 +307,12 @@ def response(name, account, values=None, *, account_path=None):
         title_button="更新公告V0.3.2", title="", event_date_str="", content=UPDATE_CONTENT_V032,
         banner_path="Server19/Announcement/Update", mark=0,
         begin_time=1767225600, end_time=2145916800, update_time=1796601600,
+    ) for show_type in (0, 1)]
+    announcements += [dict(
+        id=201881 + show_type, type=show_type, weight=110,
+        title_button="更新公告V0.3.3", title="", event_date_str="", content=UPDATE_CONTENT_V033,
+        banner_path="Server19/Announcement/Update", mark=0,
+        begin_time=1767225600, end_time=2145916800, update_time=1797177600,
     ) for show_type in (0, 1)]
     bulletins = announcements + [banner_standard, banner_ziyuan]
     whole = int((values or {}).get("type", 1)) in (0, 1)

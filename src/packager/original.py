@@ -117,6 +117,8 @@ def build(config, reuse_data=None, resume=False):
         from . import sakura_cycle4_branches
         stage('sakura-cycle4-branches', lambda: sakura_cycle4_branches.apply(config['client24'], work))
         stage('resource-packs', lambda: resources.pack(work / 'resources', work / 'embedded'))
+        from . import signin_overlay
+        stage('signin-recovery', lambda: signin_overlay.apply(work))
         stage('runtime-capabilities', lambda: runtime_data.finish(work / 'runtime', work / 'native/libil2cpp.so',
             work / 'embedded/client-resources.json', work / 'runtime.zip'))
         stage('android-compile', lambda: str(compile_host(config, work, supplemental_root / 'images/launcher/hero-bg.png')[0]))

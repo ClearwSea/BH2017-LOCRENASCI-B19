@@ -1,4 +1,9 @@
-# 开发约定
+# B19 协作开发约定
+
+本文件供修改源码、测试和发布的 Agent 使用。协助用户选版本、检查下载条件、安装或游玩时，先读[总仓通用指南](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/blob/main/docs/agent-guide.md)及 [B19 速查](docs/agent-guide.md)。
+
+- 本仓对应 2017 年国服 Android V1.9。Release 标题使用 B19-Vx.y.z，标签使用 vx.y.z。保留 BH2017-main、host_api 1 及现有配置路径。
+- 主包与补充包独立分发。游戏图标、舰桥图片、CG 等只从外部补充包加载。发布前使用总仓底座导入分发主包，从原始输入复建并核验签名、资源与签到回归。
 
 - 先阅读README、docs/build.md和docs/roadmap.md。
 - 游戏输入仅放inputs，生成内容放work，交付物放dist；不要提交游戏内容、存档、签名密钥或本机缓存。

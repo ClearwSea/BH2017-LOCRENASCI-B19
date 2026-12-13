@@ -109,7 +109,7 @@ def main():
             parser.error('Base packaging requires --tools-from, --host and --launcher')
         identity = toolchain_id(args.tools_from)
         result = dict(base=base_package(args.tools_from, args.output / 'BH2017-LOCRENASCI-Builder-Base-Windows-x64.zip', args.host, args.launcher))
-    result['main'] = main_package(args.app, args.output / ('BH2017-LOCRENASCI-Builder-Main-v' + args.version + '.zip'), args.version, identity)
+    result['main'] = main_package(args.app, args.output / ('BH2017-LOCRENASCI-B19-Builder-Main-v' + args.version + '.zip'), args.version, identity)
     print(json.dumps(result, ensure_ascii=False))
 
 

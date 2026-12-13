@@ -1,47 +1,47 @@
 <div align="center">
-  <img src="docs/assets/logo.png" alt="BH2017-LOC-RENASCI Logo" width="164"><br>
-  <h1>BH2017-LOC-RENASCI</h1>
-  <p>A local compatibility runtime for the BH3_CN Android V1.9 client, featuring a Python local server, cross-version table recovery, native patches, and an offline builder.</p>
+  <img src="docs/assets/logo.png" alt="BH2017-LOC-RENASCI-B19 Logo" width="164"><br>
+  <h1>BH2017-LOC-RENASCI-B19</h1>
+  <p>An offline runtime for BH3_CN Android V1.9 (2017), with a Python local server, cross-version data recovery, native patches and a builder main package.</p>
 
 [简体中文](README.md) | English
 
   <p>
     <img src="https://img.shields.io/badge/platform-Android%20ARM32-007ec6" alt="Platform">
     <img src="https://img.shields.io/badge/runtime-Python-3776ab" alt="Runtime">
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI/releases"><img src="https://img.shields.io/github/v/release/ClearwSea/BH2017-LOCRENASCI" alt="Latest Release"></a>
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI/releases"><img src="https://img.shields.io/github/downloads/ClearwSea/BH2017-LOCRENASCI/total" alt="Total Downloads"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/ClearwSea/BH2017-LOCRENASCI" alt="License"></a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases"><img src="https://img.shields.io/github/v/release/ClearwSea/BH2017-LOCRENASCI-B19" alt="Latest Release"></a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases"><img src="https://img.shields.io/github/downloads/ClearwSea/BH2017-LOCRENASCI-B19/total" alt="Total Downloads"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/ClearwSea/BH2017-LOCRENASCI-B19" alt="License"></a>
   </p>
 
   <p>
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI/releases">📥 Download Main Package</a> ·
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases">📥 Download Main Package</a> ·
     <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases">🧱 Download Universal Base</a> ·
     <a href="#-choose-how-to-use-it">🚀 Quick Start</a> ·
     <a href="#-windows-builder-first-use-and-updates">🧱 Windows Builder</a> ·
     <a href="#-source-map-tested-devices--references">📖 Docs &amp; Source</a> ·
     <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/blob/main/docs/agent-guide.en.md">🤖 Agent Guide</a> ·
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI">⭐ Star on GitHub</a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19">⭐ Star on GitHub</a>
   </p>
   <table>
     <tr><th colspan="4" align="center">BH-TIMEMACHINE</th></tr>
     <tr><td colspan="4" align="center"><b>Universal Builder</b>: <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder">BH-LOCRENASCI-Builder</a></td></tr>
     <tr><th align="center">2016</th><th align="center">2017</th><th align="center">2018</th><th align="center">2019</th></tr>
     <tr>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2016-LOCRENASCI">BH2016-LOCRENASCI</a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI"><b>BH2017-LOCRENASCI</b></a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI">BH2018-LOCRENASCI</a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI">BH2019-LOCRENASCI</a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2016-LOCRENASCI-B10">BH2016-V10</a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B16">BH2017-V16</a><br><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19"><b>BH2017-V19</b></a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B24">BH2018-V24</a><br><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B25">BH2018-V25</a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B29">BH2019-V29</a><br><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B33">BH2019-V33</a></td>
     </tr>
   </table>
 </div>
 
 ---
 
-## What is BH2017-LOC-RENASCI
+## What is BH2017-LOC-RENASCI-B19
 
-**BH2017-LOCRENASCI** is a local-runtime and compatibility source project for the Android 1.9 client. The repository provides a **local server written in Python** by this project, cross-version table recovery, client patches, resource-processing code, and Android startup components.
+**BH2017-LOCRENASCI-B19** is a local-runtime and compatibility source project for the Android 1.9 client. The repository provides a **local server written in Python** by this project, cross-version table recovery, client patches, resource-processing code, and Android startup components.
 
-You can study and modify this code directly, hand the repository to an Agent for collaborative development, or use the existing scripts and command line to generate the data and application you need. The Windows offline builder provides a graphical interface and is distributed as a **base package plus a main package** through [Releases](https://github.com/ClearwSea/BH2017-LOCRENASCI/releases). See the [changelog](CHANGELOG.md) for the latest fixes and validation scope.
+Start with the [universal Windows builder base](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases). This repository provides the B19 source code and [version-specific packages](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases). **For B19-V0.3.3, update both the main package and the supplements to v0.3.3.** See the [B19 guide](docs/agent-guide.en.md) and [changelog](CHANGELOG.md).
 
 > [!NOTE]
 > - This project was developed mainly by **VIBECODING**. The code may contain problems; please bear with them. Developers are welcome to read, verify, and improve it.
@@ -90,8 +90,8 @@ Builder packages, supplemental inputs, and generated game files serve different 
 | File | Purpose | Update policy |
 | --- | --- | --- |
 | [`BH-LOCRENASCI-Builder-Base-Windows-x64.zip`](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases) (migrated to the universal builder repo) | **Base**: import launcher, Python, Android toolchain, audio/video tools, and companion third-party materials | Download initially; update when required by a toolchain or launcher change |
-| `BH2017-LOCRENASCI-Builder-Main-v<version>.zip` | **Main**: the release's complete project program, build UI, server, rules, and patch sources | Download the desired release and import it; intermediate main-package versions are unnecessary |
-| `BH2017-LOCRENASCI-Supplements-v<version>.zip` | **Supplements**: images, older CGs, and reviewed content/binary overlays supplied as build inputs | Use the version specified in the release; update the supplements pack together whenever the main package updates its overlays (layout in [assets/README.md](assets/README.md)) |
+| `BH2017-LOCRENASCI-B19-Builder-Main-v<version>.zip` | **Main**: the release's complete project program, build UI, server, rules, and patch sources | Download the desired release and import it; intermediate main-package versions are unnecessary |
+| `BH2017-LOCRENASCI-B19-Supplements-v<version>.zip` | **Supplements**: images, older CGs, and reviewed content/binary overlays supplied as build inputs | Use the version specified in the release; update the supplements pack together whenever the main package updates its overlays (layout in [assets/README.md](assets/README.md)) |
 | `client-videos.zip` | **Phone video pack**: produced by a build | Pair it with the generated APK and select it on the phone's startup screen |
 
 - **First use**: Extract the base to a short path on the C: drive (such as `C:\BH3Builder`; a deeply nested path may prevent Android tools from starting) → run `构建器.exe` → click “导入构建主包” and select the main ZIP (manual copying over the program directory is unnecessary) → click “打开构建界面” → choose the required inputs and build.

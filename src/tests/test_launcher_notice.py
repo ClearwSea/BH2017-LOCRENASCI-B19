@@ -1,4 +1,4 @@
-"""Verify launcher V0.3.1 version, detail notice links, and reading gate."""
+"""Verify launcher B19-V0.3.3 version, detail notice links, and reading gate."""
 from pathlib import Path
 import unittest
 
@@ -12,12 +12,10 @@ class LauncherNoticeTests(unittest.TestCase):
         activity = (JAVA_DIR / 'IntegratedActivity.java').read_text(encoding='utf-8')
         notice = (JAVA_DIR / 'LauncherNotice.java').read_text(encoding='utf-8')
 
-        self.assertIn('static final String VERSION = "V0.3.1";', screen)
-        self.assertIn(
-            '"项目仅供数字遗产保存与学习交流，版权归米哈游所有\\n------------------\\n'
-            '禁止倒卖；如果你是花钱付费获取，说明你被骗了，请申请退款并举报。"',
-            screen,
-        )
+        self.assertIn('static final String VERSION = "B19-V0.3.3";', screen)
+        self.assertIn('项目仅供数字遗产保存与学习交流，版权归米哈游所有。', screen)
+        self.assertIn('禁止倒卖；如果你是花钱付费获取，说明你被骗了，请申请退款并举报。', screen)
+        self.assertIn('https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest', screen)
         self.assertIn('pop.setCancelable(false)', screen)
         self.assertIn('pop.setCanceledOnTouchOutside(false)', screen)
         self.assertIn('readBox.setText("我已阅读")', screen)
@@ -36,8 +34,8 @@ class LauncherNoticeTests(unittest.TestCase):
         self.assertIn('while ((index = raw.indexOf(label, index)) >= 0)', notice)
         self.assertIn('linkAll(content, raw, "最新构建版", LATEST_RELEASE_URL);', notice)
         self.assertIn('linkAll(content, raw, "特定开发平台验证", VERIFIED_PLATFORMS_URL);', notice)
-        self.assertIn('https://github.com/ClearwSea/BH2017-LOCRENASCI/releases/latest', notice)
-        self.assertIn('https://github.com/ClearwSea/BH2017-LOCRENASCI#详细参考源码导航与实测列表', notice)
+        self.assertIn('https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest', notice)
+        self.assertIn('https://github.com/ClearwSea/BH2017-LOCRENASCI-B19#详细参考源码导航与实测列表', notice)
 
 
 if __name__ == '__main__':

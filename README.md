@@ -1,47 +1,58 @@
 <div align="center">
-  <img src="docs/assets/logo.png" alt="BH2017-LOC-RENASCI Logo" width="164"><br>
-  <h1>BH2017-LOC-RENASCI</h1>
-  <p>面向崩坏BH3_CN Android V1.9 客户端的本地兼容运行方案，提供 Python 自写本地服务端、跨版本表单恢复、客户端原生补丁与离线构建工具。</p>
+  <img src="docs/assets/logo.png" alt="BH2017-LOC-RENASCI-B19 Logo" width="164"><br>
+  <h1>BH2017-LOC-RENASCI-B19</h1>
+  <p>面向崩坏BH3_CN Android V1.9 客户端的本地兼容离线运行方案，提供 Python 自写本地服务端、跨版本数据恢复、客户端原生补丁与配套构建主包。</p>
 
 简体中文 | [English](README_ENG.md)
 
   <p>
     <img src="https://img.shields.io/badge/platform-Android%20ARM32-007ec6" alt="Platform">
     <img src="https://img.shields.io/badge/runtime-Python-3776ab" alt="Runtime">
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI/releases"><img src="https://img.shields.io/github/v/release/ClearwSea/BH2017-LOCRENASCI" alt="Latest Release"></a>
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI/releases"><img src="https://img.shields.io/github/downloads/ClearwSea/BH2017-LOCRENASCI/total" alt="Total Downloads"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/ClearwSea/BH2017-LOCRENASCI" alt="License"></a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases"><img src="https://img.shields.io/github/v/release/ClearwSea/BH2017-LOCRENASCI-B19" alt="Latest Release"></a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases"><img src="https://img.shields.io/github/downloads/ClearwSea/BH2017-LOCRENASCI-B19/total" alt="Total Downloads"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/ClearwSea/BH2017-LOCRENASCI-B19" alt="License"></a>
   </p>
 
   <p>
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI/releases">📥 下载构建主包</a> ·
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases">📥 下载构建主包</a> ·
     <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases">🧱 下载通用底座</a> ·
     <a href="#-选择使用方式">🚀 快速上手</a> ·
     <a href="#-windows-构建器首次使用与更新">🧱 Windows 构建器</a> ·
     <a href="#-详细参考源码导航与实测列表">📖 文档与源码</a> ·
     <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/blob/main/docs/agent-guide.md">🤖 Agent 协作</a> ·
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI">⭐ 点亮小星星</a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19">⭐ 点亮小星星</a>
   </p>
   <table>
-    <tr><th colspan="4" align="center">BH-TIMEMACHINE</th></tr>
-    <tr><td colspan="4" align="center"><b>通用打包器</b>：<a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder">BH-LOCRENASCI-Builder</a></td></tr>
-    <tr><th align="center">2016</th><th align="center">2017</th><th align="center">2018</th><th align="center">2019</th></tr>
+  <tr>
+    <th colspan="4" align="center">BH-TIMEMACHINE</th>
+  </tr>
+  <tr>
+    <td colspan="4" align="center">
+      <b>通用打包器</b>：<a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder">BH-LOCRENASCI-Builder</a>
+    </td>
+  </tr>
+  <tr>
+    <th align="center">2016</th>
+    <th align="center">2017</th>
+    <th align="center">2018</th>
+    <th align="center">2019</th>
+  </tr>
     <tr>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2016-LOCRENASCI">BH2016-LOCRENASCI</a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI"><b>BH2017-LOCRENASCI</b></a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI">BH2018-LOCRENASCI</a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI">BH2019-LOCRENASCI</a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2016-LOCRENASCI-B10">BH2016-V10</a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B16">BH2017-V16</a><br><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19"><b>BH2017-V19</b></a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B24">BH2018-V24</a><br><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B25">BH2018-V25</a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B29">BH2019-V29</a><br><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B33">BH2019-V33</a></td>
     </tr>
-  </table>
+</table>
 </div>
 
 ---
 
-## BH2017-LOC-RENASCI 是什么
+## BH2017-LOC-RENASCI-B19 是什么
 
-**BH2017-LOCRENASCI** 是面向 Android 1.9 客户端的本地运行与兼容适配源码项目。仓库提供本项目自行用 **Python 编写的本地服务端**、跨版本表单恢复、客户端补丁、资源处理代码及 Android 启动组件。
+**BH2017-LOCRENASCI-B19** 是面向 Android 1.9 客户端的本地运行与兼容适配源码项目。仓库提供本项目自行用 **Python 编写的本地服务端**、跨版本表单恢复、客户端补丁、资源处理代码及 Android 启动组件。
 
-你可以直接研究和修改这些代码，将仓库交给 Agent 协作开发，或调用现有脚本与命令行生成所需数据和应用；配套 Windows 离线构建器提供图形界面，以**基础包＋构建主包**分开提供，可从 [Releases](https://github.com/ClearwSea/BH2017-LOCRENASCI/releases) 下载。最新修复与验收范围见 [更新日志](CHANGELOG.md)。
+本项目采用 **总仓底座 + 版本构建主包** 的方式分发。[总仓](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases) 提供通用 Windows 离线构建器底座，本仓提供 2017 年国服 V1.9 的自有源码和[版本专属下载](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases)。**升级至 B19-V0.3.3 时，请同时更新构建主包和补充资源包至 v0.3.3。** 详见 [B19 速查](docs/agent-guide.md) 和[更新日志](CHANGELOG.md)。
 
 > [!NOTE]
 > - 本项目主要采用 **VIBECODING** 方式开发。代码可能存在问题，敬请谅解；欢迎开发者阅读、验证和改进。
@@ -90,8 +101,8 @@
 | 文件 | 用途 | 更新方式 |
 | --- | --- | --- |
 | [`BH-LOCRENASCI-Builder-Base-Windows-x64.zip`](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases)（已迁移至通用底座总仓） | **基础包**：导入入口、Python、Android 工具链、音视频工具及配套第三方资料 | 首次下载；工具链或基础入口变化时按 Release 更新 |
-| `BH2017-LOCRENASCI-Builder-Main-v<版本>.zip` | **主包**：当前版本完整项目程序、构建界面、服务端、规则和补丁源码 | 下载所需版本并通过基础包导入，可跨主包版本更新 |
-| `BH2017-LOCRENASCI-Supplements-v<版本>.zip` | **补充资源**：构建前使用的补充图片、旧 CG 及兼容/二进制叠加补丁 | 按 Release 指定版本选择；当主包更新叠加补丁时需同步更换对应版本的补充包（格式见 [补充资源格式](assets/README.md)） |
+| `BH2017-LOCRENASCI-B19-Builder-Main-v<版本>.zip` | **主包**：当前版本完整项目程序、构建界面、服务端、规则和补丁源码 | 下载所需版本并通过基础包导入，可跨主包版本更新 |
+| `BH2017-LOCRENASCI-B19-Supplements-v<版本>.zip` | **补充资源**：构建前使用的补充图片、旧 CG 及兼容/二进制叠加补丁 | 按 Release 指定版本选择；当主包更新叠加补丁时需同步更换对应版本的补充包（格式见 [补充资源格式](assets/README.md)） |
 | `client-videos.zip` | **手机视频包**：构建后生成 | 与生成的 APK 配套，在手机启动页选择 |
 
 - **首次使用**：将基础包解压到 C 盘较短的路径（如 `C:\BH3Builder`，路径过深可能导致 Android 工具无法启动）→ 运行 `构建器.exe` → 点击「导入构建主包」选择主包 ZIP（无需手动覆盖程序目录）→ 点击「打开构建界面」→ 选择输入材料并构建。
