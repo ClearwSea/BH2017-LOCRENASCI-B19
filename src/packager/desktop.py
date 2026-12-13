@@ -36,7 +36,7 @@ STAGES = {
     'announcement-layout': '生成公告布局',
     'shop-artwork': '生成商店与图鉴图片',
     'v030-unity-overlay': '写入 V0.3.0 模型与界面资源',
-    'v030-audio-overlay': '写入 V0.3.0-r1 音频资源包',
+    'v030-audio-overlay': '写入补充包中的音频资源',
     'apk-compose': '组装 APK',
     'align': '对齐 APK',
     'sign': '签名 APK',
