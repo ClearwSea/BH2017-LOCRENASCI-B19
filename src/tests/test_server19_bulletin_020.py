@@ -245,7 +245,7 @@ class Bulletin020Test(unittest.TestCase):
                 v020 = next(row for row in updates if row['title_button'] == '更新公告V0.2.0')
                 current = next(row for row in updates if row['title_button'] == '更新公告V0.2.0-r1')
                 self.assertGreater(current['weight'], v020['weight'])
-                expected = ['更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
+                expected = ['更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
                             '更新公告V0.2.0', '更新公告V0.1.7',
                             '更新公告V0.1.6', '更新公告V0.1.5', '更新公告V0.1.4',
                             '更新公告V0.1.3', '更新公告V0.1.2']

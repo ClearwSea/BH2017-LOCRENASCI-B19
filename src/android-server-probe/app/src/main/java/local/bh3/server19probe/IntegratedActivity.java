@@ -14,7 +14,7 @@ import org.json.JSONArray;
 /** User-controlled preparation and startup / 手动选择、准备与启动。 */
 public class IntegratedActivity extends Activity {
     private static final Object PYTHON_INIT_LOCK = new Object();
-    private boolean bound, leaving, busy, ready, starting, blocked;
+    private boolean bound, leaving, busy, ready, starting, blocked, architectureBlocked;
     private LauncherScreen screen;
     private SaveEditorScreen editor;
     private ServerSettingsScreen serverSettings;
@@ -60,7 +60,7 @@ public class IntegratedActivity extends Activity {
     private void setStatus(String value) { if (screen != null) screen.status(value); }
     private void controls() {
         boolean enabled = ready && !busy && !blocked;
-        if (screen != null) screen.controls(enabled, starting, enabled && store != null && store.account().isFile());
+        if (screen != null) screen.controls(enabled, starting, (enabled || (architectureBlocked && !busy)) && store != null && store.account().isFile());
     }
     private void refreshChoices() throws Exception {
         JSONObject chosen = store.choices();
@@ -171,7 +171,7 @@ public class IntegratedActivity extends Activity {
         }, "launcher-select-save").start();
     }
     private void requestExport() {
-        if (!ready || busy || blocked) return;
+        if (busy || (!architectureBlocked && (!ready || blocked))) return;
         if (serverRunning()) { setStatus("请先退出游戏并从最近任务划掉，再导出当前完整进度。"); return; }
         Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         create.addCategory(Intent.CATEGORY_OPENABLE); create.setType("application/json");
@@ -519,7 +519,7 @@ public class IntegratedActivity extends Activity {
             }
             Intent game = new Intent();
             game.setClassName(getPackageName(), "com.miHoYo.overridenativeactivity.OverrideNativeActivity");
-            try { startActivity(game); screen.stage(6, "已交由系统启动游戏（游客或任意账号密码均可登录）。"); Toast.makeText(this, "纯离线版本：进游戏后选游客入口或任意账号密码均可直接登录", Toast.LENGTH_LONG).show(); leaving = true; finish(); }
+            try { StartupArchitecture.launch(this); startActivity(game); screen.stage(6, "已交由系统启动游戏（游客或任意账号密码均可登录）。"); Toast.makeText(this, "纯离线版本：进游戏后选游客入口或任意账号密码均可直接登录", Toast.LENGTH_LONG).show(); leaving = true; finish(); }
             catch (ActivityNotFoundException error) { busy = false; starting = false; showFailure("无法打开游戏", error); }
         }
         return true;
@@ -539,6 +539,20 @@ public class IntegratedActivity extends Activity {
         super.onCreate(state); store = new LauncherStore(getFilesDir()); preparationPanel();
         try { store.recover(); refreshChoices(); }
         catch (Exception error) { blocked = true; showFailure("读取或恢复启动记录失败", error); return; }
+        AbiCheck.Result result = StartupArchitecture.check(this);
+        if (result == AbiCheck.Result.OK) {
+            beginNotice();
+            return;
+        }
+        architectureBlocked = result == AbiCheck.Result.BAD_PACKAGE;
+        blocked = architectureBlocked;
+        controls();
+        if (blocked) screen.failure("架构检查未通过，请备份存档并核对安装包。");
+        StartupArchitecture.explain(this, result, this::beginNotice,
+                store.account().isFile() ? this::requestExport : null);
+    }
+    private void beginNotice() {
+        if (blocked || isFinishing() || isDestroyed()) return;
         String ackVersion = getPreferences(Activity.MODE_PRIVATE).getString(PREF_NOTICE_ACK_VERSION, "");
         if (!LauncherScreen.VERSION.equals(ackVersion)) {
             screen.hint("首次进入或版本更新，请阅读重要公告并勾选“我已阅读”……");

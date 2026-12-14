@@ -132,6 +132,34 @@ def run(context):
         sys.stdout = sys.stderr = log
         import server19_portable as portable
         server, verified = portable.configure(data)
+        # Each game connection has its own handler thread. Never trust a previous launch.
+        import threading
+        session = threading.local()
+        original_event = server.event
+
+        def track(kind, **values):
+            original_event(kind, **values)
+            try:
+                if kind == 'game_connected':
+                    session.token = None
+                    marker = files / 'abi.pending'
+                    if marker.is_file():
+                        session.token = marker.read_text('ascii')
+                        session.seen = set()
+                        session.ready = None
+                elif kind == 'game_response' and getattr(session, 'token', None):
+                    command = values.get('command')
+                    if command in ('PlayerLoginRsp', 'GetMainDataRsp', 'GetGachaDisplayRsp'):
+                        session.seen.add(command)
+                        if len(session.seen) == 3 and session.ready is None:
+                            session.ready = time.monotonic()
+                    if command == 'KeepAliveNotify' and session.ready and time.monotonic() - session.ready >= 10:
+                        (files / 'abi.live').write_text(session.token, 'ascii')
+                        session.token = None
+            except (OSError, UnicodeError):
+                session.token = None
+
+        server.event = track
         SERVERS = portable.start(server, 21018, 21019)
         report = dict(status='ready', mode='formal', pid=os.getpid(), uid=os.getuid(),
                       started=time.time(), ports=[21018,21019], verified_files=verified,

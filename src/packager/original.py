@@ -13,10 +13,12 @@ PATHS = ('client19', 'client24', 'resources7x', 'supplements', 'tools_root', 'zi
 
 def load_config(path):
     value = read_json(path)
-    allowed = set(PATHS) | {'schema', 'mode', 'key_alias', 'wheelhouse', 'extra_videos'}
+    allowed = set(PATHS) | {'schema', 'mode', 'key_alias', 'wheelhouse', 'extra_videos', 'abi'}
     if value.get('schema') != 1 or value.get('mode') != 'original-inputs' or set(value) - allowed:
         raise BuildError('Use mode=original-inputs with explicit input and tool paths')
     result = dict(value)
+    if result.get('abi', 'armeabi-v7a') not in ('armeabi-v7a', 'x86'):
+        raise BuildError('Unknown Android ABI')
     for key in PATHS + tuple(k for k in ('wheelhouse', 'extra_videos') if value.get(k)):
         if not value.get(key):
             raise BuildError('Missing input/tool path: ' + key)
@@ -37,6 +39,10 @@ def build(config, reuse_data=None, resume=False):
     from . import audio, fuka_compat, memorial_arena, native, quick_duty, resources, runtime_data, supplements, video
     from .assemble import compile_host, announcement_prefab, run_command
     from .apk_format import build as compose
+    abi = config.get('abi', 'armeabi-v7a')
+    if abi not in ('armeabi-v7a', 'x86'):
+        raise BuildError('Unknown Android ABI')
+    x86 = abi == 'x86'
     work = config['work_dir']
     if resume:
         receipt = read_json(work / 'original-build.json')
@@ -48,6 +54,9 @@ def build(config, reuse_data=None, resume=False):
         receipt = {'schema': 1, 'mode': 'original-inputs', 'started_utc': now(),
                    'status': 'running', 'stages': [], 'gameplay': 'pending',
                    'uses_reference_runtime_or_native': False}
+    if resume and receipt.get('abi', 'armeabi-v7a') != abi:
+        raise BuildError('Cannot resume a build for a different ABI')
+    receipt['abi'] = abi
     completed = {r['name'] for r in receipt['stages'] if r['status'] == 'success'}
     def stage(name, action):
         if name in completed:
@@ -83,7 +92,11 @@ def build(config, reuse_data=None, resume=False):
             stage('tables-from-originals', lambda: build_data({'schema': 1, 'client19': config['client19'],
                 'client24': config['client24'], 'work_dir': data, 'stage_ratios': 'baseline'}, 'tables'))
         os.environ['BH3_CLIENT19_ANALYSIS_DIR'] = str(data / 'extracted/client19')
-        stage('native-from-original', lambda: native.apply(config['client19'], work / 'native/libil2cpp.so'))
+        if x86:
+            from . import x86_legacy
+            stage('x86-six-batches', lambda: x86_legacy.apply(config['client19'], work / 'native/libil2cpp.so', config['zig']))
+        else:
+            stage('native-from-original', lambda: native.apply(config['client19'], work / 'native/libil2cpp.so'))
         stage('runtime-data-from-originals', lambda: runtime_data.prepare(config['client24'], data,
             work / 'runtime', work / 'client-tables', config['client19']))
         stage('client-resources-from-originals', lambda: resources.prepare(config['client19'], config['client24'],
@@ -94,21 +107,24 @@ def build(config, reuse_data=None, resume=False):
             work / 'client-tables', config['ffmpeg'], work / 'resources/external/assets/Video',
             work / 'logs/video', config.get('extra_videos') or supplemental_root / 'videos'))
         from . import release_021
-        stage('v021-game-content', lambda: release_021.apply(work, supplemental_root))
+        stage('v021-game-content', lambda: release_021.apply(work, supplemental_root, abi=abi))
         from . import stigmata_compat, v030_verified_content, v030_binary_overlay
         overlay = supplemental_root / 'fuka601/v1/fuka601-v1-content.zip'
         stage('v030-reviewed-content', lambda: v030_verified_content.apply(work, supplemental_root))
-        stage('v030-native-overlay', lambda: v030_binary_overlay.apply_native(overlay, work / 'native/libil2cpp.so'))
+        if not x86:
+            stage('v030-native-overlay', lambda: v030_binary_overlay.apply_native(overlay, work / 'native/libil2cpp.so'))
         from . import stigmata_cultivation_overlay, save_compat_overlay
         stage('stigmata-cultivation-reviewed-overlay', lambda: stigmata_cultivation_overlay.apply(
             work, ROOT / 'release_021_data/stigmata_cultivation_v1', stigmata_cultivation_overlay.MANIFEST_SHA256))
         stage('save-compat-runtime', lambda: save_compat_overlay.apply(work))
         stage('stigmata-battle-abilities', lambda: resources.restore_stigmata_battle_abilities(
             work / 'resources/private/data/bh3-server19-baked/_baked'))
-        stage('stigmata-native-compat', lambda: stigmata_compat.apply(work))
+        stage('stigmata-native-compat', lambda: stigmata_compat.apply(work, abi=abi))
         stage('cultivation-affix-roots', lambda: stigmata_compat.apply_affixes(work))
-        stage('memorial-arena-level-gate', lambda: memorial_arena.apply(work / 'native/libil2cpp.so'))
-        stage('fuka-story-ai-compat', lambda: fuka_compat.apply(work / 'native/libil2cpp.so'))
+        if not x86:
+            stage('memorial-arena-level-gate', lambda: memorial_arena.apply(work / 'native/libil2cpp.so'))
+        if not x86:
+            stage('fuka-story-ai-compat', lambda: fuka_compat.apply(work / 'native/libil2cpp.so'))
         stage('six-stage-reward-tables', lambda: resources.repair_stage_tables(work))
         stage('quick-duty-client-tables', lambda: quick_duty.apply(work / 'resources'))
         from . import everlasting_ch3_fix
@@ -119,6 +135,10 @@ def build(config, reuse_data=None, resume=False):
         stage('resource-packs', lambda: resources.pack(work / 'resources', work / 'embedded'))
         from . import signin_overlay
         stage('signin-recovery', lambda: signin_overlay.apply(work))
+        if x86:
+            from . import x86_target
+            report = stage('x86-current', lambda: x86_target.apply(work / 'native/libil2cpp.so', config['zig']))
+            receipt['x86_validation'] = report or next(t['result'] for t in receipt['stages'] if t['name']=='x86-current' and t['status']=='success')
         stage('runtime-capabilities', lambda: runtime_data.finish(work / 'runtime', work / 'native/libil2cpp.so',
             work / 'embedded/client-resources.json', work / 'runtime.zip'))
         stage('android-compile', lambda: str(compile_host(config, work, supplemental_root / 'images/launcher/hero-bg.png')[0]))
@@ -134,7 +154,7 @@ def build(config, reuse_data=None, resume=False):
         stage('v030-audio-overlay', lambda: v030_binary_overlay.apply_audio(overlay, config['client19'], work / 'v030-audio.pck'))
         stage('apk-compose', lambda: compose(config['client19'], host, work / 'native/libil2cpp.so',
             work / 'unsigned.apk', work / 'embedded', prefab, supplemental_root / 'images/launcher/app-icon.png',
-            unity_overrides=work / 'unity-overrides', audio_override=work / 'v030-audio.pck'))
+            unity_overrides=work / 'unity-overrides', audio_override=work / 'v030-audio.pck', abi=abi))
         tools = config['tools_root'] / 'sdk/build-tools/35.0.0'
         java = next((config['tools_root'] / 'jdk').glob('*/bin/java.exe'))
         env = os.environ.copy()
@@ -143,7 +163,20 @@ def build(config, reuse_data=None, resume=False):
         stage('sign', lambda: run_command([tools / 'apksigner.bat', 'sign', '--ks', config['keystore'], '--ks-key-alias', config['key_alias'],
             '--ks-pass', 'env:BH3_KEYSTORE_PASSWORD', '--key-pass', 'env:BH3_KEY_PASSWORD', '--out', work / 'candidate.apk', work / 'aligned.apk'], work, 'sign', env))
         stage('verify-signature', lambda: run_command([tools / 'apksigner.bat', 'verify', work / 'candidate.apk'], work, 'verify-signature', env))
-        receipt['verified_arm_sha256'] = fuka_compat.verify_apk(work / 'candidate.apk')
+        import zipfile as signed_zip
+        with signed_zip.ZipFile(work / 'candidate.apk') as signed:
+            libs = [n for n in signed.namelist() if n.startswith('lib/') and n.endswith('.so')]
+            if len(libs) != len(set(libs)) or {n.split('/')[1] for n in libs} != {abi}:
+                raise BuildError('Signed APK has incorrect native library targets')
+            for n in libs:
+                with signed.open(n) as fp:
+                    head = fp.read(20)
+                if head[:6] != b'\x7fELF\x01\x01' or int.from_bytes(head[18:20], 'little') != (3 if x86 else 40):
+                    raise BuildError('Incorrect native architecture: ' + n)
+        if x86:
+            receipt['verified_x86_sha256'] = x86_target.verify_apk(work / 'candidate.apk', receipt['x86_validation'])
+        else:
+            receipt['verified_arm_sha256'] = fuka_compat.verify_apk(work / 'candidate.apk')
         receipt['verified_quick_duty_tables'] = quick_duty.verify_apk(work / 'candidate.apk')
         receipt.pop('error', None)
         receipt.update(status='success', finished_utc=now(), apk='candidate.apk')

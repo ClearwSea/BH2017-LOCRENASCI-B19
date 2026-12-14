@@ -123,5 +123,24 @@ class WeeklyExBossTest(unittest.TestCase):
         self.assertEqual(self.account['medal_list'], [{'id': 101036, 'end_time': self.now + 14 * 86400}])
 
 
+
+    def test_clock_reversal_keeps_battle_and_schedule(self):
+        now=self.now+86400
+        self.assertEqual(self.call('ExBossStageBeginReq',{'boss_id':1001,'avatar_id_list':[1]},now)['retcode'],0)
+        raw=self.path.read_bytes()
+        for past in (now-86400, now-2*86400):
+            self.assertEqual(self.call('GetExBossScheduleReq',now=past)['begin_time'],ex.ROTATION_EPOCH)
+            self.assertFalse(ex.describe_current(self.account,past)['available'])
+            self.assertEqual(self.call('GetExBossInfoReq',now=past)['retcode'],1)
+            self.assertEqual(self.path.read_bytes(),raw)
+        self.assertEqual(self.call('ExBossStageEndReq',{'boss_id':1001,'end_status':1,'score':95000},now+30)['retcode'],0)
+        raw=self.path.read_bytes()
+        for stamp in (now-2*86400,now+31):
+            self.assertEqual(self.call('GetExBossScheduleReq',now=stamp)['retcode'],0)
+            self.assertEqual(self.path.read_bytes(),raw)
+        self.assertEqual(self.call('GetExBossScheduleReq',now=now+7*86400)['retcode'],0)
+        self.assertEqual(len(self.account['exboss_rank_receipts']),1)
+        self.assertEqual(self.account['exboss_rank_receipts'][0]['score'],95000)
+
 if __name__ == '__main__':
     unittest.main()

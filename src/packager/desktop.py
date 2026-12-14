@@ -14,6 +14,7 @@ from .desktop_runtime import TITLE, check, load_settings
 STAGES = {
     'supplements': '读取补充资源包',
     'tables-from-originals': '提取客户端数据表',
+    'x86-six-batches': '生成 x86 基础兼容库',
     'native-from-original': '修补原生兼容库',
     'runtime-data-from-originals': '生成服务端运行数据',
     'client-resources-from-originals': '打包客户端基础资源',
@@ -23,6 +24,7 @@ STAGES = {
     'v030-reviewed-content': '写入 V0.3.0 角色与技能更新',
     'v030-native-overlay': '叠加 V0.3.0 原生兼容补丁',
     'stigmata-cultivation-reviewed-overlay': '写入圣痕词缀培养叠加层',
+    'save-compat-runtime': '兼容旧存档',
     'stigmata-battle-abilities': '修正圣痕战斗技能数据',
     'stigmata-native-compat': '写入圣痕减伤与伤害上限兼容',
     'cultivation-affix-roots': '写入圣痕词缀战斗能力兼容',
@@ -30,12 +32,19 @@ STAGES = {
     'fuka-story-ai-compat': '写入女武神·迅羽剧情与进图兼容补丁',
     'six-stage-reward-tables': '修正第 4 章关卡奖励结算表',
     'quick-duty-client-tables': '同步每日值勤客户端数据表',
+    'everlasting-ch3-baked-fix': '处理第三章战斗资源',
+    'fuka-ai-plan-a': '同步迅羽助战 AI',
+    'sakura-cycle4-branches': '生成樱色轮回分支',
     'resource-packs': '打包客户端资源',
+    'signin-recovery': '处理签到补领与暂存',
+    'x86-current': '应用并检查 x86 实验补丁',
     'runtime-capabilities': '生成服务端运行时',
     'android-compile': '编译 Android 启动壳',
     'announcement-layout': '生成公告布局',
     'shop-artwork': '生成商店与图鉴图片',
     'v030-unity-overlay': '写入 V0.3.0 模型与界面资源',
+    'everlasting-ch3-effect-compat': '调整第三章特效',
+    'sakura-cycle4-prop-alias': '补齐樱色轮回场景道具',
     'v030-audio-overlay': '写入补充包中的音频资源',
     'apk-compose': '组装 APK',
     'align': '对齐 APK',
@@ -130,8 +139,16 @@ class Builder:
                   style='Sub.TLabel').pack(side='left')
         ttk.Button(help_row, text='签名说明', command=self.open_signing_help).pack(side='right')
 
+        options = ttk.Frame(body)
+        options.pack(fill='x', pady=(0, 4))
+        ttk.Label(options, text='构建目标').pack(side='left', padx=(0, 16))
         buttons = ttk.Frame(body)
         buttons.pack(fill='x', pady=(2, 0))
+        self.fields['abi'] = tk.StringVar(value=self.settings.get('abi', 'armeabi-v7a'))
+        for label, value in (('A32 手机', 'armeabi-v7a'), ('X86 模拟器', 'x86'), ('全部构建', 'all')):
+            button = ttk.Radiobutton(options, text=label, value=value, variable=self.fields['abi'])
+            button.pack(side='left', padx=(0, 6))
+            self.widgets.append(button)
         self.check_button = ttk.Button(buttons, text='检查路径', command=self.check_paths)
         self.check_button.pack(side='left')
         self.build_button = ttk.Button(buttons, text='开始构建', style='Primary.TButton', command=self.start)
@@ -266,6 +283,7 @@ class Builder:
                 text=True, encoding='utf-8', errors='replace', creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             self.process.stdin.write(json.dumps({**values, 'base': str(self.base)}, ensure_ascii=False))
             self.process.stdin.close()
+            self.active_abi = values['abi']
             self.stopped = False
             self.job = None
             self.progress['value'] = 0
@@ -289,8 +307,16 @@ class Builder:
                 self.messages.put(('line', line))
         self.messages.put(('done', process.wait()))
 
+    def stage_names(self):
+        intel = getattr(self, 'active_abi', self.fields['abi'].get()) == 'x86'
+        excluded = ({'native-from-original', 'v030-native-overlay', 'memorial-arena-level-gate',
+                     'fuka-story-ai-compat'} if intel else {'x86-six-batches', 'x86-current'})
+        names = [key for key in STAGES if key not in excluded]
+        self.progress.configure(maximum=len(names))
+        return names
+
     def poll(self):
-        stage_names = list(STAGES)
+        stage_names = self.stage_names()
         total = len(stage_names)
         for _ in range(250):
             try:
@@ -300,6 +326,12 @@ class Builder:
             if kind == 'line':
                 if value.startswith('@@BUILDER '):
                     info = json.loads(value[len('@@BUILDER '):])
+                    if info.get('abi'):
+                        self.active_abi = info['abi']
+                        stage_names = self.stage_names()
+                        total = len(stage_names)
+                        self.progress['value'] = 0
+                        self.append('目标架构 ' + info['abi'] + '\n')
                     if info.get('job'):
                         self.job = Path(info['job'])
                     if info.get('success'):
@@ -307,7 +339,7 @@ class Builder:
                 else:
                     self.append(value)
                     tag = value[1:].split(']', 1)[0] if value.startswith('[') else ''
-                    if tag in STAGES:
+                    if tag in stage_names:
                         index = stage_names.index(tag)
                         self.status.set(f'第 {index + 1} / {total} 步：{STAGES[tag]}')
                         self.progress['value'] = index + (1 if 'reuse completed stage' in value else 0)
@@ -319,9 +351,9 @@ class Builder:
                 elif value == 0:
                     self.progress['value'] = total
                     self.status.set('构建完成：' + str(self.job))
-                    messagebox.showinfo('构建完成', f'已生成 APK 与配套资源包：\n{self.job}\n\n安装后请在启动页选择同目录中的 client-videos.zip')
+                    messagebox.showinfo('构建完成', f'安装包和配套资源已生成：\n{self.job}\n\n安装后请在启动页选择同目录中的 client-videos.zip')
                 else:
-                    self.status.set('构建失败，请打开日志查看报错详情')
+                    self.status.set('有目标构建失败，已保留输出和日志')
                     messagebox.showerror('构建失败', f'构建过程中发生错误，完整日志位于：\n{self.log_path}')
         self.root.after(120, self.poll)
 

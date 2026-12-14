@@ -13,7 +13,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def apply(work, supplemental_root):
+def apply(work, supplemental_root, *, abi='armeabi-v7a'):
     from PIL import Image
     import sys
 
@@ -46,21 +46,25 @@ def apply(work, supplemental_root):
             image.convert('RGB').resize((840, 175), Image.Resampling.LANCZOS).save(thumb, 'JPEG', quality=83)
         previews[poster.stem] = 'data:image/jpeg;base64,' + base64.b64encode(thumb.getvalue()).decode('ascii')
 
-    record = index['native']
-    target = work / 'native/libil2cpp.so'
-    native = bytearray(target.read_bytes())
-    if digest(native) != record['before']:
-        raise ValueError('The V0.2.1 poster patch expects the reviewed ARM library')
-    for offset, replacement in record['ranges']:
-        block = bytes.fromhex(replacement)
-        native[offset:offset + len(block)] = block
-    native.extend((DATA / 'native-tail.bin').read_bytes())
-    if len(native) != record['length'] or digest(native) != record['after']:
-        raise ValueError('Unexpected V0.2.1 native output')
+    if abi not in ('armeabi-v7a', 'x86'):
+        raise ValueError('Unsupported target ABI')
+    if abi == 'armeabi-v7a':
+        record = index['native']
+        target = work / 'native/libil2cpp.so'
+        native = bytearray(target.read_bytes())
+        if digest(native) != record['before']:
+            raise ValueError('The V0.2.1 poster patch expects the reviewed ARM library')
+        for offset, replacement in record['ranges']:
+            block = bytes.fromhex(replacement)
+            native[offset:offset + len(block)] = block
+        native.extend((DATA / 'native-tail.bin').read_bytes())
+        if len(native) != record['length'] or digest(native) != record['after']:
+            raise ValueError('Unexpected V0.2.1 native output')
     for path, payload in updates:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(payload)
-    target.write_bytes(native)
+    if abi == 'armeabi-v7a':
+        target.write_bytes(native)
     template = (DATA.parent / 'android-server-probe/app/src/main/assets/gm2017.html').read_text(encoding='utf-8-sig')
     catalog = (work / 'runtime/gm-catalog.json').read_text(encoding='utf-8').strip()
     themes = json.dumps(dict(themes=supply.catalog(), previews=previews), ensure_ascii=False, separators=(',', ':'))
@@ -70,4 +74,4 @@ def apply(work, supplemental_root):
     page = page.replace('/*SUPPLY*/ null', themes.replace('<', chr(92) + 'u003c'))
     (work / 'gm2017.html').write_text(page, encoding='utf-8')
     return {'runtime_files': len(index['runtime']), 'resource_files': len(index['resources']),
-            'native_sha256': record['after']}
+            'native_sha256': record['after'] if abi == 'armeabi-v7a' else None}

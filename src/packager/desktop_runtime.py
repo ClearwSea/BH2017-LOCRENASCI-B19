@@ -56,6 +56,17 @@ def check(settings):
         if not (paths['resources7x'] / name).is_dir():
             raise BuildError('7.x 资源目录必须直接包含 Audio 和 Video 文件夹：缺少 ' + name)
     tools = tool_paths(paths['tools'])
+    abi = settings.get('abi', 'armeabi-v7a')
+    if abi not in ('armeabi-v7a', 'x86', 'all'):
+        raise BuildError('不支持该目标架构')
+    if abi in ('x86', 'all'):
+        for name in ('numpy', 'chaquopy_libcxx', 'chaquopy_openblas', 'chaquopy_libgfortran'):
+            if not any(tools['wheelhouse'].glob(name + '-*_*_x86.whl')):
+                raise BuildError('x86 实验版需要配套离线依赖，缺少 ' + name)
+        cache = tools['tools_root'] / 'gradle-user/caches/modules-2/files-2.1'
+        for pattern in ('target-3.11.*-x86.zip', 'libchaquopy_java-*-x86.so', 'chaquopy-*-x86.so'):
+            if not any(cache.rglob(pattern)):
+                raise BuildError('x86 构建工具未就绪，缺少 ' + pattern)
     needed = [tools['zig'], tools['ffmpeg'], tools['voice_decoder'],
               tools['tools_root'] / 'sdk/platforms/android-35/android.jar',
               tools['tools_root'] / 'sdk/build-tools/35.0.0/zipalign.exe',

@@ -388,7 +388,10 @@ def pack(resource_root, output):
             name = path.relative_to(resource_root).as_posix()
             separate = name.startswith('external/')
             raw = path.read_bytes()
-            (videos if separate else main).writestr(name, raw)
+            if separate:
+                videos.writestr(zipfile.ZipInfo(name), raw, compress_type=zipfile.ZIP_DEFLATED, compresslevel=1)
+            else:
+                main.writestr(name, raw)
             entries.append({'path': name, 'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
                             'pack': 'video' if separate else 'main'})
     write_json(output / 'client-resources.json', {'version': 'server19-original-inputs-1', 'entries': entries})

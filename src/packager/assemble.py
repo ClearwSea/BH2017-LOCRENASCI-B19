@@ -199,9 +199,13 @@ def compile_host(config, work, launcher_art=None):
         shutil.copyfile(gm_page, assets / 'gm2017.html')
     if launcher_art is not None and launcher_art.is_file():
         shutil.copyfile(launcher_art, assets / 'launcher-hero-bg.png')
-    libraries = project / 'app/src/main/jniLibs/armeabi-v7a'
+    abi = config.get('abi', 'armeabi-v7a')
+    targets = {'armeabi-v7a': 'arm-linux-musleabi', 'x86': 'x86-linux-musl'}
+    if abi not in targets:
+        raise BuildError('Unsupported Android host ABI: ' + str(abi))
+    libraries = project / 'app/src/main/jniLibs' / abi
     libraries.mkdir(parents=True, exist_ok=True)
-    run_command([config['zig'], 'cc', '-target', 'arm-linux-musleabi', '-shared', '-nostdlib',
+    run_command([config['zig'], 'cc', '-target', targets[abi], '-shared', '-nostdlib',
         '-fPIC', '-Os', '-fomit-frame-pointer', '-fno-stack-protector', project / 'native/paths.c',
         '-o', libraries / 'libserver19paths.so'], work, 'native-path-bridge')
     tools = config['tools_root']
@@ -218,7 +222,7 @@ def compile_host(config, work, launcher_art=None):
         env['PIP_FIND_LINKS'] = str(config['wheelhouse'])
     (project / 'local.properties').write_text('sdk.dir=' + str(tools / 'sdk').replace('\\', '/') + '\n', encoding='utf-8')
     gradle = tools / 'gradle/gradle-8.9/bin/gradle.bat'
-    run_command([gradle, '-p', project, '--offline', '--no-daemon', '--console=plain', 'assembleDebug'], work, 'android-host', env)
+    run_command([gradle, '-p', project, '--offline', '--no-daemon', '--console=plain', '-Pserver19Abi=' + abi, 'assembleDebug'], work, 'android-host', env)
     return project / 'app/build/outputs/apk/debug/app-debug.apk', jdks[0]
 
 

@@ -7,7 +7,7 @@ from .core import BuildError, ROOT, read_json
 from .material_training import adapt_ability_data
 
 
-def apply(work):
+def apply(work, *, abi='armeabi-v7a'):
     spec = read_json(ROOT / 'rules/stigmata-battle-compat.json')
     if spec['schema'] != 1:
         raise BuildError('Unsupported stigmata compatibility recipe')
@@ -17,26 +17,29 @@ def apply(work):
     strings_path = baked_dir / 'stringmap.txt'
     ability_path = baked_dir / 'bakedabilitydata'
     native_spec, baked_spec = spec['native'], spec['baked']
-    native = bytearray(native_path.read_bytes())
+    if abi not in ('armeabi-v7a', 'x86'):
+        raise BuildError('Invalid stigmata ABI')
     strings = strings_path.read_bytes()
     abilities = ability_path.read_bytes()
-    if (len(native) != native_spec['before_size']
-            or hashlib.sha256(native).hexdigest() != native_spec['before_sha256']
-            or hashlib.sha256(strings).hexdigest() != baked_spec['stringmap_before_sha256']
+    if (hashlib.sha256(strings).hexdigest() != baked_spec['stringmap_before_sha256']
             or hashlib.sha256(abilities).hexdigest() != baked_spec['ability_before_sha256']):
-        raise BuildError('Stigmata compatibility requires the reviewed ARM and resource inputs')
-
-    end = 0
-    for row in native_spec['ranges']:
-        offset = row['offset']
-        before = bytes.fromhex(row['before'])
-        after = bytes.fromhex(row['after'])
-        if (offset < end or len(after) != len(before)
-                or native[offset:offset + len(before)] != before):
-            raise BuildError('Stigmata native patch differs at ' + hex(offset))
-        end = offset + len(before)
-        native[offset:end] = after
-    native.extend(zlib.decompress(base64.b64decode(native_spec['tail_zlib_b64'], validate=True)))
+        raise BuildError('Stigmata resource inputs differ')
+    if abi == 'armeabi-v7a':
+        native = bytearray(native_path.read_bytes())
+        if (len(native) != native_spec['before_size']
+                or hashlib.sha256(native).hexdigest() != native_spec['before_sha256']):
+            raise BuildError('Unexpected ARM stigmata input')
+        end = 0
+        for row in native_spec['ranges']:
+            offset = row['offset']
+            before = bytes.fromhex(row['before'])
+            after = bytes.fromhex(row['after'])
+            if (offset < end or len(after) != len(before)
+                    or native[offset:offset + len(before)] != before):
+                raise BuildError('Stigmata native patch differs at ' + hex(offset))
+            end = offset + len(before)
+            native[offset:end] = after
+        native.extend(zlib.decompress(base64.b64decode(native_spec['tail_zlib_b64'], validate=True)))
 
     suffix = '\x1f'.join(baked_spec['string_suffix']).encode('utf-8')
     strings = strings + b'\x1f' + suffix
@@ -47,13 +50,14 @@ def apply(work):
         for name, row in baked_spec['edits'].items()
     }
     abilities = adapt_ability_data(abilities, strings, edits)
-    if (len(native) != native_spec['after_size']
-            or hashlib.sha256(native).hexdigest() != native_spec['after_sha256']
-            or hashlib.sha256(strings).hexdigest() != baked_spec['stringmap_after_sha256']
+    if (hashlib.sha256(strings).hexdigest() != baked_spec['stringmap_after_sha256']
             or hashlib.sha256(abilities).hexdigest() != baked_spec['ability_after_sha256']):
-        raise BuildError('Stigmata compatibility output differs from the reviewed artifacts')
-
-    native_path.write_bytes(native)
+        raise BuildError('Stigmata resource output differs from the reviewed artifacts')
+    if abi == 'armeabi-v7a':
+        if (len(native) != native_spec['after_size']
+                or hashlib.sha256(native).hexdigest() != native_spec['after_sha256']):
+            raise BuildError('Unexpected ARM stigmata output')
+        native_path.write_bytes(native)
     strings_path.write_bytes(strings)
     ability_path.write_bytes(abilities)
     return len(edits)

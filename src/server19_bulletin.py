@@ -186,6 +186,24 @@ UPDATE_CONTENT_V033 = (
 )
 
 
+UPDATE_CONTENT_V040 = (
+    '<color=#FF4040FF>当前版本为V0.4.0</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
+    '\n'
+    '<color=#00C3FFFF>本次修复与改进</color>\n'
+    '1.\u00a0<color=#FF4040FF>新增</color><b>X86架构模拟器支持（实验性）</b>，\n目标模拟器版本：<color=#00C3FFFF>雷电模拟器9.5.39.0（Android9）</color>\n'
+    '2.\u00a0<color=#FF4040FF>尝试</color>在启动时会进行<b>兼容性检查</b>，确保安装了对应架构版本\n'
+    '\n'
+    '<color=#00C3FFFF>更新提示</color>\n'
+    '请使用 V1.1.0 打包器导入 B19-V0.4.0 构建主包并选择 V0.3.3 配套补充资源包重新构建 APK；覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
+    '\n'
+    '<color=#00C3FFFF>问题反馈</color>\n'
+    '如遇异常，请提交issue，并尽可能提供游戏包版本、手机型号、操作步骤、使用角色及报错截图；涉及存档的问题，请同时保留并上传出错时的存档，方便复现与排查，感谢。\n'
+    '\n'
+    '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
+    '鸣谢 Hssssssssi，以及各位AI。'
+)
+
+
 def response(name, account, values=None, *, account_path=None):
     if name not in HANDLED_REQUESTS:
         return None
@@ -313,6 +331,12 @@ def response(name, account, values=None, *, account_path=None):
         title_button="更新公告V0.3.3", title="", event_date_str="", content=UPDATE_CONTENT_V033,
         banner_path="Server19/Announcement/Update", mark=0,
         begin_time=1767225600, end_time=2145916800, update_time=1797177600,
+    ) for show_type in (0, 1)]
+    announcements += [dict(
+        id=201891 + show_type, type=show_type, weight=111,
+        title_button="更新公告V0.4.0", title="", event_date_str="", content=UPDATE_CONTENT_V040,
+        banner_path="Server19/Announcement/Update", mark=0,
+        begin_time=1767225600, end_time=2145916800, update_time=1797177601,
     ) for show_type in (0, 1)]
     bulletins = announcements + [banner_standard, banner_ziyuan]
     whole = int((values or {}).get("type", 1)) in (0, 1)

@@ -12,9 +12,18 @@ from .desktop_runtime import check
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--abi', choices=('armeabi-v7a', 'x86', 'all'))
+    parser.add_argument('--probe', action='store_true')
+    args = parser.parse_args()
     settings = json.load(sys.stdin)
+    if args.abi:
+        settings['abi'] = args.abi
     paths = check(settings)
-    if '--probe' in sys.argv:
+    abi = settings.get('abi', 'armeabi-v7a')
+    targets = ('armeabi-v7a', 'x86') if abi == 'all' else (abi,)
+    if args.probe:
         import importlib.metadata, UnityPy, tkinter
         from .original import build
         print(json.dumps({'status': 'PASS', 'python': sys.version.split()[0],
@@ -22,7 +31,7 @@ def main():
                           'tk': tkinter.TkVersion, 'checks': 'local paths and imports; no build performed'}))
         return 0
     base = Path(settings['base']).resolve()
-    job = paths['output'] / datetime.now().strftime('%Y%m%d-%H%M%S')
+    job = paths['output'] / datetime.now().strftime('B19-%Y%m%d-%H%M%S-%f')
     job.mkdir(parents=True, exist_ok=False)
     print('@@BUILDER ' + json.dumps({'job': str(job)}, ensure_ascii=False), flush=True)
     key = Path(settings['keystore']) if settings.get('keystore') else base / 'user-data/keys/local-build.jks'
@@ -40,25 +49,54 @@ def main():
             '-validity', '10000', '-dname', 'CN=Offline Local Build',
             '-storepass:env', 'BH3_KEYSTORE_PASSWORD', '-keypass:env', 'BH3_KEY_PASSWORD'],
             check=True, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    config = {k: str(paths[k]) for k in ('client19', 'client24', 'resources7x', 'supplements',
-              'tools_root', 'zig', 'ffmpeg', 'voice_decoder', 'wheelhouse')}
-    config.update(schema=1, mode='original-inputs', work_dir=str(job / 'work'),
-                  keystore=str(key), key_alias=alias)
-    config_path = job / 'build-config.local.json'
-    write_json(config_path, config)
     from .original import build, load_config
-    build(load_config(config_path))
-    apk = job / '崩坏3·2017 独立版.apk'
-    videos = job / 'client-videos.zip'
-    shutil.move(job / 'work/candidate.apk', apk)
-    shutil.move(job / 'work/embedded/client-videos.zip', videos)
-    receipt_path = job / 'work/original-build.json'
-    receipt = json.loads(receipt_path.read_bytes())
-    receipt.update(apk='../' + apk.name, external_pack='../' + videos.name)
-    write_json(receipt_path, receipt)
-    write_json(job / 'build-result.json', {'status': 'success', 'apk': apk.name,
-        'external_pack': videos.name, 'mode': 'original-inputs', 'human_gameplay': 'pending',
-        'uses_reference_runtime_or_patched_library_as_input': False})
+    from .core import digest
+    results = {}
+    data = None
+    for target in targets:
+        print('@@BUILDER ' + json.dumps({'abi':target}), flush=True)
+        label = 'X86' if target == 'x86' else 'A32'
+        directory = job / label
+        directory.mkdir()
+        try:
+            config = {k: str(paths[k]) for k in ('client19', 'client24', 'resources7x', 'supplements',
+                      'tools_root', 'zig', 'ffmpeg', 'voice_decoder', 'wheelhouse')}
+            work = directory / 'work'
+            config.update(abi=target, schema=1, mode='original-inputs', work_dir=str(work),
+                          keystore=str(key), key_alias=alias)
+            config_path = directory / 'build-config.local.json'
+            write_json(config_path, config)
+            receipt = build(load_config(config_path), reuse_data=data)
+            if data is None:
+                data = work / 'data'
+            apk = job / ('B19-' + label + '.apk')
+            video = job / 'client-videos.zip'
+            source = work / 'embedded/client-videos.zip'
+            if video.exists() and digest(video) != digest(source):
+                raise ValueError('两份视频包摘要不同，已保留工作目录供核对')
+            if not video.exists():
+                shutil.move(source, video)
+            else:
+                source.unlink()
+            shutil.move(work / 'candidate.apk', apk)
+            receipt.update(apk='../../' + apk.name, external_pack='../../' + video.name)
+            write_json(work / 'original-build.json', receipt)
+            results[target] = dict(status='success', apk=apk.name, sha256=digest(apk),
+                                   external_pack=video.name, video_sha256=digest(video))
+            for name in ('unsigned.apk', 'aligned.apk'):
+                (work / name).unlink(missing_ok=True)
+        except Exception as exc:
+            results[target] = dict(status='failed', error=str(exc))
+            traceback.print_exc()
+        success = all(row['status']=='success' for row in results.values())
+        status = ('success' if len(results)==len(targets) else 'running') if success else 'failed'
+        summary = dict(status=status, abi=abi, targets=results, mode='original-inputs',
+                       human_gameplay='pending', uses_reference_runtime_or_patched_library_as_input=False)
+        if len(targets)==1:
+            summary.update(results[target])
+        write_json(job / 'build-result.json', summary)
+    if not success:
+        return 1
     print('@@BUILDER ' + json.dumps({'success': True, 'job': str(job)}, ensure_ascii=False), flush=True)
     return 0
 

@@ -50,6 +50,25 @@ def _patch_text(path, target, replacement, marker):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def guard_period(path):
+    # Apply after legacy migration support, including incremental runtime copies.
+    target = "    if not state or state['begin'] != begin:\n"
+    guard = ("    if state and (state['begin'] > begin or state['day'] > day):\n"
+             "        raise ValueError('请校准设备日期后再进入记忆战场')\n")
+    _patch_text(path, target, guard + target, guard)
+    target = "    s = _state(account, now)\n"
+    guard = ("    saved = account.get('exboss_runtime') or {}\n"
+             "    if name == 'GetExBossScheduleReq' and saved.get('bosses'):\n"
+             "        begin, _, day = period(now)\n"
+             "        if saved['begin'] > begin or saved['day'] > day:\n"
+             "            return {'retcode': 0, 'begin_time': saved['begin'], 'end_time': saved['end'],\n"
+             "                    'min_level': 38, 'image_path': 'SpriteOutput/ChapterCover/Event/BookEventMemory'}\n")
+    _patch_text(path, target, guard + target, guard)
+    target = "    settled = saved.get('begin', begin) > begin or any("
+    updated = "    settled = saved.get('day', day) > day or saved.get('begin', begin) > begin or any("
+    return _patch_text(path, target, updated, updated)
+
+
 def apply(work):
     runtime = Path(work) / 'runtime'
     compat_src = ROOT / 'server19_save_compat.py'
@@ -67,6 +86,7 @@ def apply(work):
         runtime / 'server19_exboss.py', EXBOSS_TARGET, EXBOSS_REPLACEMENT,
         'import server19_save_compat as compat',
     )
+    ex_sha = guard_period(runtime / 'server19_exboss.py')
     return {
         'server19_save_compat_sha256': compat_sha,
         'server19_sha256': s19_sha,

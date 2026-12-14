@@ -128,13 +128,16 @@ class Manifest:
         body=b''.join(pool if st.unpack_from('<H',c)[0]==1 else resources if st.unpack_from('<H',c)[0]==0x180 else c for c in self.chunks)
         return st.pack('<HHI',3,8,len(body)+8)+body
 
-def build(game, host, native, output, embedded=None, announcement_prefab=None, icon=None, unity_overrides=None, audio_override=None):
+def build(game, host, native, output, embedded=None, announcement_prefab=None, icon=None, unity_overrides=None, audio_override=None, abi=None):
+    if abi not in (None, 'armeabi-v7a', 'x86'):
+        raise ValueError('Unsupported APK target ABI: ' + str(abi))
+    target = abi or 'armeabi-v7a'
     # APK readers reject ZIP64; Python's conservative default switches at 2 GiB.
     zipfile.ZIP64_LIMIT = 0xFFFFFFFF
     assert not output.exists(), 'Do not overwrite a candidate'
     output.parent.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(game) as src, zipfile.ZipFile(host) as wrapper, zipfile.ZipFile(output,'w',allowZip64=False) as dst:
-        assert 'lib/armeabi-v7a/libil2cpp.so' in src.namelist()
+        assert f'lib/{target}/libil2cpp.so' in src.namelist()
         manifest=Manifest(src.read('AndroidManifest.xml'));manifest.patch();raw=manifest.encode()
         # Round-trip parser validates the reconstructed string pool before packaging.
         parsed=Manifest(raw);assert NEW in parsed.strings
@@ -145,7 +148,8 @@ def build(game, host, native, output, embedded=None, announcement_prefab=None, i
         for entry in src.infolist():
             n=entry.filename
             if n.startswith('META-INF/') or entry.is_dir():continue
-            payload=raw if n=='AndroidManifest.xml' else native.read_bytes() if n=='lib/armeabi-v7a/libil2cpp.so' else src.read(entry)
+            if n.startswith('lib/') and not n.startswith(f'lib/{target}/'):continue
+            payload=raw if n=='AndroidManifest.xml' else native.read_bytes() if n==f'lib/{target}/libil2cpp.so' else src.read(entry)
             if audio_override and n=='assets/Audio/GeneratedSoundBanks/Android/AUDIO_Default.pck':
                 payload=Path(audio_override).read_bytes()
             if n.startswith('assets/bin/Data/') and n.removeprefix('assets/bin/Data/') in unity_files:
@@ -165,7 +169,7 @@ def build(game, host, native, output, embedded=None, announcement_prefab=None, i
         for entry in wrapper.infolist():
             n=entry.filename
             if re.fullmatch(r'classes\d*\.dex',n): n=f'classes{next_dex}.dex';next_dex+=1
-            elif not n.startswith(('lib/armeabi-v7a/','assets/')):continue
+            elif not n.startswith((f'lib/{target}/','assets/')):continue
             if entry.is_dir():continue
             payload=wrapper.read(entry)
             if n in written:

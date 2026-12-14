@@ -4,6 +4,7 @@ plugins {
 }
 android {
     namespace 'local.bh3.server19probe'
+    buildFeatures { buildConfig true }
     compileSdk 35
     defaultConfig {
         applicationId 'local.bh3.server19probe'
@@ -11,7 +12,12 @@ android {
         targetSdk 28
         versionCode 5
         versionName '0.5-common-v8'
-        ndk { abiFilters 'armeabi-v7a' }
+        def hostAbi = providers.gradleProperty('server19Abi').getOrElse('armeabi-v7a')
+        if (!(hostAbi in ['armeabi-v7a', 'x86'])) {
+            throw new GradleException('Unsupported server19Abi: ' + hostAbi)
+        }
+        buildConfigField 'String', 'GAME_ABI', '"' + hostAbi + '"'
+        ndk { abiFilters hostAbi }
     }
 }
 chaquopy {
