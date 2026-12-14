@@ -6,16 +6,16 @@
 简体中文 | [English](README_ENG.md)
 
   <p>
-    <img src="https://img.shields.io/badge/platform-Android%20ARM32-007ec6" alt="Platform">
+    <img src="https://img.shields.io/badge/platform-Android%20ARM32%20%2F%20X86-007ec6" alt="Platform">
     <img src="https://img.shields.io/badge/runtime-Python-3776ab" alt="Runtime">
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases"><img src="https://img.shields.io/github/v/release/ClearwSea/BH2017-LOCRENASCI-B19" alt="Latest Release"></a>
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases"><img src="https://img.shields.io/github/downloads/ClearwSea/BH2017-LOCRENASCI-B19/total" alt="Total Downloads"></a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest"><img src="https://img.shields.io/github/v/release/ClearwSea/BH2017-LOCRENASCI-B19" alt="Latest Release"></a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest"><img src="https://img.shields.io/github/downloads/ClearwSea/BH2017-LOCRENASCI-B19/total" alt="Total Downloads"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/ClearwSea/BH2017-LOCRENASCI-B19" alt="License"></a>
   </p>
 
   <p>
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases">📥 下载构建主包</a> ·
-    <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases">🧱 下载通用底座</a> ·
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest">📥 下载构建主包</a> ·
+    <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest">🧱 下载通用底座</a> ·
     <a href="#-选择使用方式">🚀 快速上手</a> ·
     <a href="#-windows-构建器首次使用与更新">🧱 Windows 构建器</a> ·
     <a href="#-详细参考源码导航与实测列表">📖 文档与源码</a> ·
@@ -52,7 +52,7 @@
 
 **BH2017-LOCRENASCI-B19** 是面向 Android 1.9 客户端的本地运行与兼容适配源码项目。仓库提供本项目自行用 **Python 编写的本地服务端**、跨版本表单恢复、客户端补丁、资源处理代码及 Android 启动组件。
 
-本项目采用 **总仓底座 + 版本构建主包** 的方式分发。[总仓](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases) 提供通用 Windows 离线构建器底座，本仓提供 2017 年国服 V1.9 的自有源码和[版本专属下载](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases)。**升级至 B19-V0.3.3 时，请同时更新构建主包和补充资源包至 v0.3.3。** 详见 [B19 速查](docs/agent-guide.md) 和[更新日志](CHANGELOG.md)。
+本项目采用 **总仓底座 + 版本构建主包** 的方式分发。[总仓](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest) 提供通用 Windows 离线构建器底座，本仓提供 2017 年国服 V1.9 的自有源码和版本专属下载。**打包器要求、主包和配套补充包请以[最新 Release](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest) 为准。** 详见 [B19 速查](docs/agent-guide.md) 和[更新日志](CHANGELOG.md)。
 
 > [!NOTE]
 > - 本项目主要采用 **VIBECODING** 方式开发。代码可能存在问题，敬请谅解；欢迎开发者阅读、验证和改进。
@@ -63,7 +63,7 @@
 
 - **Python 本地服务端**：自研本地协议处理、业务逻辑、缓存与本地数据控制（`src/server19.py` 及业务模块）。
 - **跨版本表单与资源适配**：基于 2.4 参考客户端恢复表单并转换至 1.9 结构，将 7.x PC 端语音与视频转换为手机端可用格式。
-- **Android 启动页与内置工具**：提供启动界面、ARM32 Python 承载层、内置存档编辑与模板生成、存档备份/导出、正常 1× / 辅助 20× 伤害选择、本地活动/深渊设置，以及游戏内 GM 调试菜单（商店、补给轮换与训练场）。
+- **Android 启动页与内置工具**：提供启动界面、ARM32 / X86 Python 承载层、内置存档编辑与模板生成、存档备份/导出、正常 1× / 辅助 20× 伤害选择、本地活动/深渊设置，以及游戏内 GM 调试菜单（商店、补给轮换与训练场）。
 - **双模式构建器**：支持 Windows 图形界面（`launch_gui.py` / `构建器.exe`）与命令行（`python -m packager`），依次完成表单恢复、项目规则应用、兼容补丁、资源转换与 APK 组装。
 - **基础包 + 主包分离更新**：基础包保存离线工具链与导入入口，工具链未变更时后续只需导入新版主包 ZIP，支持文件完整性与兼容性检查及「恢复上一版」。
 
@@ -100,14 +100,14 @@
 
 | 文件 | 用途 | 更新方式 |
 | --- | --- | --- |
-| [`BH-LOCRENASCI-Builder-Base-Windows-x64.zip`](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases)（已迁移至通用底座总仓） | **基础包**：导入入口、Python、Android 工具链、音视频工具及配套第三方资料 | 首次下载；工具链或基础入口变化时按 Release 更新 |
-| `BH2017-LOCRENASCI-B19-Builder-Main-v<版本>.zip` | **主包**：当前版本完整项目程序、构建界面、服务端、规则和补丁源码 | 下载所需版本并通过基础包导入，可跨主包版本更新 |
+| [`BH-LOCRENASCI-Builder-Base-Windows-x64.zip`](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest)（已迁移至通用底座总仓） | **基础包**：导入入口、Python、Android 工具链、音视频工具及配套第三方资料 | 首次下载；工具链或基础入口变化时按 Release 更新 |
+| `B19-Builder-Main-v<版本>.zip` | **主包**：当前版本完整项目程序、构建界面、服务端、规则和补丁源码 | 下载所需版本并通过基础包导入，可跨主包版本更新 |
 | `BH2017-LOCRENASCI-B19-Supplements-v<版本>.zip` | **补充资源**：构建前使用的补充图片、旧 CG 及兼容/二进制叠加补丁 | 按 Release 指定版本选择；当主包更新叠加补丁时需同步更换对应版本的补充包（格式见 [补充资源格式](assets/README.md)） |
 | `client-videos.zip` | **手机视频包**：构建后生成 | 与生成的 APK 配套，在手机启动页选择 |
 
 - **首次使用**：将基础包解压到 C 盘较短的路径（如 `C:\BH3Builder`，路径过深可能导致 Android 工具无法启动）→ 运行 `构建器.exe` → 点击「导入构建主包」选择主包 ZIP（无需手动覆盖程序目录）→ 点击「打开构建界面」→ 选择输入材料并构建。
 - **后续更新与回退**：保留基础包，导入新版主包。构建器会检查文件完整性和工具链兼容性；提示不匹配时，按该版 Release 更新基础包。可通过「恢复上一版」切回前一主包。签名密钥、路径设置和日志保存在 `user-data/`，主包切换保留这些数据。
-- **从旧版整包迁移（例如 V0.1.6 / 旧 V0.1.7 底座）**：先准备新基础包，保留原 `user-data/`，将其复制到新基础包根目录，核对工具和输出路径后导入主包。尤其要保留 `user-data/keys` 中的原签名密钥。
+- **从旧版整包迁移**：先准备新基础包，保留原 `user-data/`，将其复制到新基础包根目录，核对工具和输出路径后导入主包。尤其要保留 `user-data/keys` 中的原签名密钥。
 
 ## 📦 准备材料与生成运行
 
@@ -123,7 +123,7 @@
 
 客户端与 7.x 资源由使用者自行准备，[构建与输入](docs/build.md) 介绍版本、目录和工具要求。
 
-**应用生成与运行**：图形构建器输出 `崩坏3·2017 独立版.apk` 和同次生成的 `client-videos.zip`（命令行的输出路径见 [构建说明](docs/build.md)）。安装生成的 APK，在启动页选择同次构建的视频包，并导入兼容存档或使用内置编辑器创建存档，再启动游戏。使用图形构建器时，密钥路径留空会自动生成并复用本机密钥（填写及备份方式见 [签名说明](docs/desktop-builder.md#签名)）。游戏和 Python 运行时使用 **ARM32**，设备要求见 [Android 兼容说明](docs/android-compatibility.md)。
+**应用生成与运行**：图形构建器输出 `B19-A32.apk` 或 `B19-X86.apk`（实验性） 和同次生成的 `client-videos.zip`（命令行的输出路径见 [构建说明](docs/build.md)）。安装生成的 APK，在启动页选择同次构建的视频包，并导入兼容存档或使用内置编辑器创建存档，再启动游戏。使用图形构建器时，密钥路径留空会自动生成并复用本机密钥（填写及备份方式见 [签名说明](docs/desktop-builder.md#签名)）。游戏和 Python 运行时使用 **ARM32 / X86**，设备要求见 [Android 兼容说明](docs/android-compatibility.md)。
 
 ## 📚 详细参考、源码导航与实测列表
 

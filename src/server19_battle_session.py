@@ -23,6 +23,9 @@ def recover(account, path, reason):
             runtime = current.get(name)
             if isinstance(runtime, dict) and runtime.get('active') is not None:
                 cleared[name] = deepcopy(runtime['active'])
+                if name == 'endless_runtime':
+                    from server19_endless_rules import consume_started_strength
+                    consume_started_strength(runtime)
                 runtime['active'] = None
         backup = None
         if cleared:
@@ -37,6 +40,7 @@ def recover(account, path, reason):
 
 class Session:
     def __init__(self):
+        self.endless_clock_id = secrets.token_hex(8)
         self.retired = False
         self.logged_in = False
 

@@ -14,9 +14,9 @@ final class GmBattleTab {
     private final GmData data;
     private final GmArtwork art;
     private final FrameLayout content;
-    private final TextView[] tabs=new TextView[2];
+    private final TextView[] tabs=new TextView[3];
     private final TextView locked;
-    private final View abyss, arena;
+    private final View abyss, arena, interaction;
     private int mode;
     private static final String[] BOSSES={"帕凡提","教父军团","卡莲","绯狱丸","RPC-6626","阿湿波","地藏御魂","被诅咒的英魂","影骑士·月轮"};
     GmBattleTab(GmUi ui,GmData data,GmArtwork art) {
@@ -25,10 +25,12 @@ final class GmBattleTab {
         LinearLayout bar=ui.row(); ui.add(view,bar,-1,26); ui.gap(view,8);
         tabs[0]=ui.button("深渊",()->select(0)); tabs[1]=ui.button("记忆战场",()->select(1));
         ui.add(bar,tabs[0],-2,25); ui.gap(bar,3); ui.add(bar,tabs[1],-2,25);
+        tabs[2]=ui.button("深渊互动",()->select(2));
+        ui.gap(bar,3); ui.add(bar,tabs[2],-2,25);
         content=new FrameLayout(ui.activity); ui.weight(view,content,1);
-        abyss=abyss(); arena=new Arena().view;
+        abyss=abyss(); arena=new Arena().view; interaction=interaction();
         locked=ui.label("",14,GmUi.DIM); locked.setGravity(Gravity.CENTER);
-        for(View v:new View[]{abyss,arena,locked}) content.addView(v,new FrameLayout.LayoutParams(-1,-1));
+        for(View v:new View[]{abyss,arena,interaction,locked}) content.addView(v,new FrameLayout.LayoutParams(-1,-1));
         data.observers.add(()->select(mode));
         select(0);
     }
@@ -38,9 +40,41 @@ final class GmBattleTab {
         boolean loaded=data.section("gameplay").has("effective_begin");
         abyss.setVisibility(loaded&&index==0?View.VISIBLE:View.GONE);
         arena.setVisibility(loaded&&index==1?View.VISIBLE:View.GONE);
+        interaction.setVisibility(loaded&&index==2?View.VISIBLE:View.GONE);
         locked.setVisibility(loaded?View.GONE:View.VISIBLE);
         locked.setText("正在读取深渊与战场");
         for(int i=0;i<tabs.length;i++) ui.style(tabs[i],i==index);
+    }
+
+    private View interaction() {
+        LinearLayout panel=ui.card(10);
+        String[] names={"标准","轻度","和平"};
+        String[] keys={"standard","light","peace"};
+        String[] hints={"每小时最多受袭 2 次，每期最多收到 1 枚零度炸弹。",
+                        "每小时最多受袭 1 次，对手不会向你投零度炸弹。",
+                        "双方暂停发起新攻击，其他舰长照常爬层。"};
+        TextView status=ui.title("深渊互动");
+        ui.add(panel,status,-1,21);
+        TextView[] buttons=new TextView[keys.length];
+        for(int i=0;i<keys.length;i++) {
+            int index=i;
+            LinearLayout row=ui.row();
+            buttons[i]=ui.button(names[i],()->gameplay("abyss_mode",keys[index]));
+            ui.add(row,buttons[i],68,28); ui.gap(row,10);
+            ui.weight(row,ui.label(hints[i],12,GmUi.TEXT),1);
+            ui.add(panel,row,-1,36);
+        }
+        ui.spring(panel);
+        ui.add(panel,ui.label("按在线时间计算，反击和陷阱也计入次数。切换后已挂炸弹仍须通关解除。",11,GmUi.DIM),-1,32);
+        data.observers.add(()->{
+            String key=data.section("gameplay").optString("abyss_mode","standard");
+            for(int i=0;i<keys.length;i++) {
+                boolean selected=keys[i].equals(key);
+                ui.style(buttons[i],selected);
+                if(selected) status.setText("当前模式 · "+names[i]+"    点选即保存");
+            }
+        });
+        return panel;
     }
 
     private View abyss() {
@@ -228,7 +262,7 @@ final class GmBattleTab {
         if(!settings.has("effective_begin")) return;
         data.commands.send(GmCommands.command("gameplay","option",option,"value",value,
                 "effective_begin",settings.optLong("effective_begin")),
-            reply->applied(reply,"temperature".equals(option)?"已应用深渊温度设置":"已设置下周记忆战场阵容"));
+            reply->applied(reply,"abyss_mode".equals(option)?"已保存深渊互动模式":"temperature".equals(option)?"已应用深渊温度设置":"已设置下周记忆战场阵容"));
     }
 
     private void applied(JSONObject reply,String message) {

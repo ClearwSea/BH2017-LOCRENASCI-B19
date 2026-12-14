@@ -214,7 +214,7 @@ class EditorProgressTests(unittest.TestCase):
         with patch.dict(sys.modules, {'server19_endless': endless}), \
              patch.object(endless, 'CATALOG', runtime_catalog):
             defaults = endless.state(copy.deepcopy(source), now)
-            expected = dict(defaults, group=3, progress=4, max_progress=4, progress_time=now)
+            expected = dict(defaults, bots=[], group=3, progress=4, max_progress=4, progress_time=now)
             edited, _ = editor.apply(source, self.catalog, op, now=now)
             self.assertEqual(edited['endless_runtime'], expected)
             self.assertEqual((expected['begin'], expected['end']), (1796587200, 1796846400))
@@ -228,7 +228,7 @@ class EditorProgressTests(unittest.TestCase):
             rolled, _ = editor.apply(edited, self.catalog, op, now=end)
             next_defaults = endless.state(copy.deepcopy(source), end)
             self.assertEqual(rolled['endless_runtime'],
-                             dict(next_defaults, group=3, progress=4, max_progress=4, progress_time=end))
+                             dict(next_defaults, bots=[], group=3, progress=4, max_progress=4, progress_time=end))
             self.assertEqual([r['begin_time'] for r in rolled['endless_rewards']], [begin])
             self.assertEqual(edited, previous)
 

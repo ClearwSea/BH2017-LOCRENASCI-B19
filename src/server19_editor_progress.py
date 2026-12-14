@@ -424,11 +424,8 @@ def _abyss(account, catalog, op, now):
         raise ValueError('深渊周期与当前时间不一致')
     if state['group'] != group:
         state['group'] = group
-        for key in ('display_temperature', 'climate_opponents', 'best_floor33_seconds'):
-            state.pop(key, None)
-        for key, value in (('wars', []), ('bot_penalties', {}), ('bombs', [])):
-            if key in state:
-                state[key] = value
+        from server19_endless_clock import reset_group
+        reset_group(state)
     state['progress'] = floor - 1
     state['max_progress'] = max(state['max_progress'], state['progress'])
     state['progress_time'] = int(now)

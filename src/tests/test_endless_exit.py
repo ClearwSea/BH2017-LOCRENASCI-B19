@@ -30,6 +30,65 @@ class EndlessExitTests(unittest.TestCase):
             {'avatar_id': 304, 'hp_percent': 50, 'next_recover_time': 0, 'is_die': False, 'sp_percent': 3}],
             'cheat_type': 0, 'stage_pass_time': 12}
 
+    def prepare_items(self):
+        self.account.pop('endless_runtime')
+        ids = [70001, 70002, 70003, 70008, 70013, 70014, 70015, 70016, 70017]
+        endless.CATALOG.update(item_ids=ids, items=[
+            dict(ID=i, rarity=1, type=1, paramIntMin=3 if i == 70016 else 1)
+            for i in ids])
+        return endless.state(self.account, self.now)
+
+    def begin(self):
+        return endless._handle('EndlessStageBeginReq', self.account,
+                               {'avatar_id_list': [401, 304, 312]}, self.now)
+
+    def finish(self, status):
+        # The reported quantity must never override the server grant.
+        request = dict(self.request, end_status=status, drop_item_list=[dict(item_id=70016, num=99)])
+        return endless._handle('EndlessStageEndReq', self.account, request, self.now)
+
+    def test_first_clear_preview_settlement_and_cap(self):
+        s = self.prepare_items()
+        self.assertEqual(endless.max_progress(), 33)
+        for floor in range(1, 34):
+            iid = endless.CATALOG['item_ids'][(floor-1) % 8]
+            before = s['items'].copy()
+            begin = self.begin()
+            self.assertEqual(begin, self.begin())
+            self.assertEqual(begin['progress'], floor - 1)
+            self.assertEqual([r['item_id'] for r in begin['drop_item_list']], [iid])
+            self.assertEqual(s['items'], before)
+            result = self.finish(1)
+            self.assertEqual(result['drop_item_list'], begin['drop_item_list'])
+            self.assertEqual(result['progress'], floor)
+            self.assertEqual(self.finish(1), result)
+            before[str(iid)] += 1
+            self.assertEqual(s['items'], before)
+            packets = endless.notification_snapshot('EndlessStageEndReq', self.account, 0)
+            self.assertEqual(packets, [('EndlessItemDataUpdateNotify', {'item_list': endless.inventory(s)})])
+        self.assertEqual(self.begin()['drop_item_list'], [])
+        self.assertEqual(self.finish(1)['drop_item_list'], [])
+        self.assertEqual(s['items'], before)
+
+    def test_potions_no_waste_and_non_victory(self):
+        s = self.prepare_items()
+        def use(i):
+            return endless._handle('UseEndlessItemReq', self.account, {'item_id': i}, self.now)['retcode']
+        for i in (70001, 70016):
+            s['items'][str(i)] = 2
+            self.assertEqual(use(i), 0)
+            saved = copy.deepcopy(s)
+            self.assertNotEqual(use(i), 0)
+            self.assertEqual(saved, s)
+        for status in (2, 3, 4):
+            self.assertEqual(self.begin()['effect_item_id_list'], [70001, 70016] if status == 2 else [70016])
+            self.assertEqual(self.finish(status)['drop_item_list'], [])
+            self.assertEqual(s['items'], saved['items'])
+        for expected in ([70016], [70016], [70016], []):
+            self.assertEqual(self.begin()['effect_item_id_list'], expected)
+            self.finish(1)
+        self.assertEqual(use(70016), 0)
+
     def test_captured_exit_closes_battle_without_rewards_and_allows_reordered_team(self):
         before = copy.deepcopy(self.account)
         result = endless._handle('EndlessStageEndReq', self.account, self.request, self.now)

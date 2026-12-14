@@ -6,16 +6,16 @@
 [简体中文](README.md) | English
 
   <p>
-    <img src="https://img.shields.io/badge/platform-Android%20ARM32-007ec6" alt="Platform">
+    <img src="https://img.shields.io/badge/platform-Android%20ARM32%20%2F%20X86-007ec6" alt="Platform">
     <img src="https://img.shields.io/badge/runtime-Python-3776ab" alt="Runtime">
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases"><img src="https://img.shields.io/github/v/release/ClearwSea/BH2017-LOCRENASCI-B19" alt="Latest Release"></a>
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases"><img src="https://img.shields.io/github/downloads/ClearwSea/BH2017-LOCRENASCI-B19/total" alt="Total Downloads"></a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest"><img src="https://img.shields.io/github/v/release/ClearwSea/BH2017-LOCRENASCI-B19" alt="Latest Release"></a>
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest"><img src="https://img.shields.io/github/downloads/ClearwSea/BH2017-LOCRENASCI-B19/total" alt="Total Downloads"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/ClearwSea/BH2017-LOCRENASCI-B19" alt="License"></a>
   </p>
 
   <p>
-    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases">📥 Download Main Package</a> ·
-    <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases">🧱 Download Universal Base</a> ·
+    <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest">📥 Download Main Package</a> ·
+    <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest">🧱 Download Universal Base</a> ·
     <a href="#-choose-how-to-use-it">🚀 Quick Start</a> ·
     <a href="#-windows-builder-first-use-and-updates">🧱 Windows Builder</a> ·
     <a href="#-source-map-tested-devices--references">📖 Docs &amp; Source</a> ·
@@ -41,7 +41,7 @@
 
 **BH2017-LOCRENASCI-B19** is a local-runtime and compatibility source project for the Android 1.9 client. The repository provides a **local server written in Python** by this project, cross-version table recovery, client patches, resource-processing code, and Android startup components.
 
-Start with the [universal Windows builder base](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases). This repository provides the B19 source code and [version-specific packages](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases). **For B19-V0.3.3, update both the main package and the supplements to v0.3.3.** See the [B19 guide](docs/agent-guide.en.md) and [changelog](CHANGELOG.md).
+Start with the [universal Windows builder base](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest). This repository provides the B19 source code and version-specific packages. **See the [latest release](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest) for the required builder, main package and matching supplements.** See the [B19 guide](docs/agent-guide.en.md) and [changelog](CHANGELOG.md).
 
 > [!NOTE]
 > - This project was developed mainly by **VIBECODING**. The code may contain problems; please bear with them. Developers are welcome to read, verify, and improve it.
@@ -52,7 +52,7 @@ Start with the [universal Windows builder base](https://github.com/ClearwSea/BH-
 
 - **Python Local Server**: Custom local protocol handling, business logic, caching, and local data controls (`src/server19.py` and business modules).
 - **Cross-Version Table & Resource Adaptation**: Recovers tables from a 2.4 reference client into the 1.9 structure, and converts 7.x PC audio/video assets for mobile use.
-- **Android Startup Launcher & Tools**: Includes the startup screen, ARM32 Python hosting layer, built-in save editor and template generator, backup history and export, normal 1× or assisted 20× damage toggle, local event/Abyss settings, and an in-game GM menu (shop, supply rotation, and training ground).
+- **Android Startup Launcher & Tools**: Includes the startup screen, ARM32 / X86 Python hosting layer, built-in save editor and template generator, backup history and export, normal 1× or assisted 20× damage toggle, local event/Abyss settings, and an in-game GM menu (shop, supply rotation, and training ground).
 - **Dual-Mode Builder**: Supports both a Windows GUI (`launch_gui.py` / `构建器.exe`) and CLI (`python -m packager`) to recover tables, apply project rules, apply compatibility patches, convert resources, and assemble the APK.
 - **Split Base + Main Package Updates**: Keeps the offline toolchain and import launcher in the base package while distributing project updates via main package ZIPs with integrity/compatibility checks and rollback ("恢复上一版").
 
@@ -89,14 +89,14 @@ Builder packages, supplemental inputs, and generated game files serve different 
 
 | File | Purpose | Update policy |
 | --- | --- | --- |
-| [`BH-LOCRENASCI-Builder-Base-Windows-x64.zip`](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases) (migrated to the universal builder repo) | **Base**: import launcher, Python, Android toolchain, audio/video tools, and companion third-party materials | Download initially; update when required by a toolchain or launcher change |
-| `BH2017-LOCRENASCI-B19-Builder-Main-v<version>.zip` | **Main**: the release's complete project program, build UI, server, rules, and patch sources | Download the desired release and import it; intermediate main-package versions are unnecessary |
+| [`BH-LOCRENASCI-Builder-Base-Windows-x64.zip`](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest) (migrated to the universal builder repo) | **Base**: import launcher, Python, Android toolchain, audio/video tools, and companion third-party materials | Download initially; update when required by a toolchain or launcher change |
+| `B19-Builder-Main-v<version>.zip` | **Main**: the release's complete project program, build UI, server, rules, and patch sources | Download the desired release and import it; intermediate main-package versions are unnecessary |
 | `BH2017-LOCRENASCI-B19-Supplements-v<version>.zip` | **Supplements**: images, older CGs, and reviewed content/binary overlays supplied as build inputs | Use the version specified in the release; update the supplements pack together whenever the main package updates its overlays (layout in [assets/README.md](assets/README.md)) |
 | `client-videos.zip` | **Phone video pack**: produced by a build | Pair it with the generated APK and select it on the phone's startup screen |
 
 - **First use**: Extract the base to a short path on the C: drive (such as `C:\BH3Builder`; a deeply nested path may prevent Android tools from starting) → run `构建器.exe` → click “导入构建主包” and select the main ZIP (manual copying over the program directory is unnecessary) → click “打开构建界面” → choose the required inputs and build.
 - **Subsequent updates & rollback**: Keep the base and import the new main package. The launcher checks package integrity and toolchain compatibility; if incompatible, update the base as directed by that release. “恢复上一版” switches back to the previous main package. Signing keys, paths, and logs remain in `user-data/` when switching packages.
-- **Migrating from an old all-in-one builder (e.g., V0.1.6)**: Obtain the new base, preserve and copy the old `user-data/` into its root, check tool/output paths, and import the main package. Retain the original signing key in `user-data/keys`.
+- **Migrating from an old all-in-one builder**: Obtain the new base, preserve and copy the old `user-data/` into its root, check tool/output paths, and import the main package. Retain the original signing key in `user-data/keys`.
 
 ## 📦 Materials & Running the App
 
@@ -112,7 +112,7 @@ Reading and modifying the source can start immediately. A full Android applicati
 
 Users supply the client and 7.x resources themselves. [Build and inputs](docs/build.md) describes versions, directories, and tool requirements.
 
-**Generate and run**: The graphical builder outputs `崩坏3·2017 独立版.apk` and a `client-videos.zip` from the same run (command-line output paths are in the [build notes](docs/build.md)). Install the generated APK, select the video pack from the same build on the startup screen, and import a compatible save or create one with the built-in editor before starting the game. When using the graphical builder, leaving the key path empty generates a local key and reuses it (see [signing notes](docs/desktop-builder.md#签名)). The game and the Python runtime use **ARM32**; device requirements are in [Android compatibility notes](docs/android-compatibility.md).
+**Generate and run**: The graphical builder outputs `B19-A32.apk` or `B19-X86.apk` (experimental) and a `client-videos.zip` from the same run (command-line output paths are in the [build notes](docs/build.md)). Install the generated APK, select the video pack from the same build on the startup screen, and import a compatible save or create one with the built-in editor before starting the game. When using the graphical builder, leaving the key path empty generates a local key and reuses it (see [signing notes](docs/desktop-builder.md#签名)). The game and the Python runtime use **ARM32 / X86**; device requirements are in [Android compatibility notes](docs/android-compatibility.md).
 
 ## 📚 Source Map, Tested Devices & References
 

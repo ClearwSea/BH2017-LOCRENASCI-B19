@@ -203,6 +203,31 @@ UPDATE_CONTENT_V040 = (
     '鸣谢 Hssssssssi，以及各位AI。'
 )
 
+UPDATE_CONTENT_V042 = (
+    '<color=#FF4040FF>当前版本为V0.4.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '\n'
+    '<color=#00C3FFFF>本次修复与改进</color>\n'
+    '1.\xa0<color=#FF4040FF>新增</color>无尽深渊<b>连续挑战功能</b>，通关后可直接进入下一层。\n'
+    '2.\xa0<color=#FF4040FF>修复</color>无尽深渊道具掉落及部分道具效果未生效的问题。\n'
+    '3.\xa0<color=#FF4040FF>新增</color><b>模拟舰长互动机制</b>，其他舰长将会主动爬层、使用道具，甚至对你发起攻击！\n'
+    '4.\xa0<color=#FF4040FF>新增</color><b>深渊互动模式</b>，可在GM面板中选择<color=#00C3FFFF>标准、轻度、和平</color>三种模式。\n'
+    '5.\xa0<color=#FF4040FF>优化</color>无尽深渊排行榜、赛季结算及对手行为逻辑。\n'
+    '\n'
+    '<color=#00C3FFFF>温馨提示</color>\n'
+    '该功能为实验性，请各位舰长小心<color=#FF4040FF>炸弹</color>。\n'
+    '\n'
+    '如不希望受到其他舰长的干扰，可前往<color=#00C3FFFF>「GM面板→深渊与战场→深渊互动」</color>切换为和平模式。\n'
+    '\n'
+    '<color=#00C3FFFF>更新提示</color>\n'
+    '请使用 V1.1.1 打包器导入 B19-V0.4.2 构建主包并选择 V0.3.3 配套补充资源包重新构建 APK。覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
+    '\n'
+    '<color=#00C3FFFF>问题反馈</color>\n'
+    '如遇异常，请提交issue，并尽可能提供游戏包版本、手机型号、操作步骤、使用角色及报错截图。涉及存档的问题，请同时保留出错时的存档，方便复现与排查，感谢。\n'
+    '\n'
+    '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
+    '鸣谢 Hssssssssi，以及各位AI。'
+)
+
 
 def response(name, account, values=None, *, account_path=None):
     if name not in HANDLED_REQUESTS:
@@ -337,6 +362,12 @@ def response(name, account, values=None, *, account_path=None):
         title_button="更新公告V0.4.0", title="", event_date_str="", content=UPDATE_CONTENT_V040,
         banner_path="Server19/Announcement/Update", mark=0,
         begin_time=1767225600, end_time=2145916800, update_time=1797177601,
+    ) for show_type in (0, 1)]
+    announcements += [dict(
+        id=201901 + show_type, type=show_type, weight=112,
+        title_button="更新公告V0.4.2", title="", event_date_str="", content=UPDATE_CONTENT_V042,
+        banner_path="Server19/Announcement/Update", mark=0,
+        begin_time=1767225600, end_time=2145916800, update_time=1797264000,
     ) for show_type in (0, 1)]
     bulletins = announcements + [banner_standard, banner_ziyuan]
     whole = int((values or {}).get("type", 1)) in (0, 1)
