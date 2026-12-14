@@ -1,5 +1,6 @@
 """Local-only desktop build settings and portable tool paths."""
 import json
+import os
 from pathlib import Path
 import zipfile
 from .core import BuildError, read_json
@@ -63,6 +64,10 @@ def check(settings):
         for name in ('numpy', 'chaquopy_libcxx', 'chaquopy_openblas', 'chaquopy_libgfortran'):
             if not any(tools['wheelhouse'].glob(name + '-*_*_x86.whl')):
                 raise BuildError('x86 实验版需要配套离线依赖，缺少 ' + name)
+    if os.name == 'nt':
+        from .windows_paths import prepare
+        prepare(tools['tools_root'])
+    elif abi in ('x86', 'all'):
         cache = tools['tools_root'] / 'gradle-user/caches/modules-2/files-2.1'
         for pattern in ('target-3.11.*-x86.zip', 'libchaquopy_java-*-x86.so', 'chaquopy-*-x86.so'):
             if not any(cache.rglob(pattern)):
@@ -80,7 +85,8 @@ def check(settings):
     if not list(tools['wheelhouse'].glob('*.whl')):
         missing.append('tools/wheelhouse/*.whl')
     if missing:
-        raise BuildError('离线工具目录缺少以下文件，请重新核对工具包完整性：\n' + '\n'.join(missing))
+        from .windows_paths import HINT
+        raise BuildError(HINT + '\n离线工具目录缺少以下文件，请重新核对工具包完整性：\n' + '\n'.join(missing))
     if not settings.get('output'):
         raise BuildError('请选择输出目录')
     output = paths['output'].resolve()

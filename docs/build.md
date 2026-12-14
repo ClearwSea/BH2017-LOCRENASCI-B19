@@ -101,3 +101,11 @@ python -B -m packager build --target tables --config configs/packager.example.js
 `data`输出协议、251张基础表和材料导航；`tables`继续应用角色/材料补行、商店、每日使命、外传入口等规则，生成251张有效服务端表。完整APK阶段继续生成派生目录、客户端数据和资源。
 
 六关经验/金币比例由`stage_ratios`选择：默认`baseline`沿用该版本比例，`repaired`采用导出器中的比例修复。参数与继续构建方法见[打包器接口](../src/packager/README.md)。
+
+## Windows 长路径与离线缓存
+
+建议将底座解压到短目录，让 `构建器.exe` 直接位于 `C:\B`。先备份原来的 `user-data` 与签名密钥。若主包导入前就报路径错误，请从原始 ZIP 重新解压到新的短目录，避免多套一层文件夹。仅移动已漏文件的目录无法恢复缺失项。
+
+构建时会检查离线依赖，在短目录中单独编译 Android 宿主，原始底座缓存保持不变。分发主包含常见超长依赖和干净索引的恢复副本。若仍提示依赖缺失，或直接使用源码构建，可把完整的 `BH-LOCRENASCI-Builder-Base-Windows-x64.zip` 放在构建器旁。恢复过程仅使用哈希匹配的本地文件。
+
+维护者打包时，在导出的源码根目录运行 `python src/scripts/prepare_gradle_recovery.py <底座ZIP> src/packager`，核对 gradle-files.json 后再生成主包。生成的 gradle-recovery.zip 不提交 Git。依赖及其许可沿用底座的第三方清单。

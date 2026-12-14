@@ -44,6 +44,9 @@ def build(config, reuse_data=None, resume=False):
         raise BuildError('Unknown Android ABI')
     x86 = abi == 'x86'
     work = config['work_dir']
+    if os.name == 'nt':
+        from .windows_paths import prepare
+        prepare(config['tools_root'])
     if resume:
         receipt = read_json(work / 'original-build.json')
         if receipt['status'] not in ('failed', 'incomplete'):

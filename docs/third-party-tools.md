@@ -17,3 +17,5 @@
 本项目自有代码采用[MIT](../LICENSE)。工具的许可、版权与对应源码见离线包根目录`THIRD-PARTY.md`；[重建入口](../src/packager/toolchain/README.md)提供FFmpeg、vgmstream及UnityPy调整的说明。第三方许可证允许的修改、替换和重建权利按各自条款保留。
 
 Android构建材料中的libgfortran对应Google GCC 4.9分支`f236b449daeff96112b586ed4f06980e88012d39`，源码及Chaquopy构建脚本随离线包提供。重新分发包含这些运行库的应用时，应随同保留相应许可并按条款提供对应源码材料。
+
+B19 主包内的 `src/packager/gradle-recovery.zip` 来自通用底座的离线 Gradle 缓存，包含未修改的构建依赖、索引及 Apache-2.0 许可。完整依赖说明见配套底座的 LICENSES、THIRD-PARTY.md 及 THIRD-PARTY-INVENTORY.json。

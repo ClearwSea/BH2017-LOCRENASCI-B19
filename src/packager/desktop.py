@@ -10,6 +10,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from .desktop_runtime import TITLE, check, load_settings
+from .windows_paths import path_notice
 
 STAGES = {
     'supplements': '读取补充资源包',
@@ -241,9 +242,19 @@ class Builder:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({k: v for k, v in values.items() if 'password' not in k}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
+    def show_path_notice(self, values):
+        if os.name != 'nt':
+            return
+        tools = Path(values['tools']).resolve() / 'android'
+        note = path_notice(tools)
+        if note and getattr(self, '_warned_tools', None) != tools:
+            self._warned_tools = tools
+            messagebox.showwarning('底座路径较长', note + '\n\n将继续检查，能恢复的 Gradle 依赖会自动补齐到临时目录。', parent=self.root)
+
     def check_paths(self):
         try:
             values = self.values()
+            self.show_path_notice(values)
             check(values)
             self.save(values)
             self.status.set('路径检查通过，可以开始构建')
@@ -269,6 +280,7 @@ class Builder:
             return
         values = self.values()
         try:
+            self.show_path_notice(values)
             check(values)
             self.save(values)
             self.base.joinpath('user-data/logs').mkdir(parents=True, exist_ok=True)

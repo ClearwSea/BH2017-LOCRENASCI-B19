@@ -190,6 +190,18 @@ def compile_host(config, work, launcher_art=None):
     while project.exists():
         attempt += 1
         project = work / ('android-host-' + str(attempt))
+    if os.name != 'nt':
+        return _compile_host(config, work, launcher_art, project, config['tools_root'] / 'gradle-user')
+    from .windows_paths import workspace
+    with workspace(config['tools_root']) as short:
+        built, java = _compile_host(config, work, launcher_art, short / 'p', short / 'g')
+        target = project / 'app/build/outputs/apk/debug/app-debug.apk'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(built, target)
+        return target, java
+
+
+def _compile_host(config, work, launcher_art, project, gradle_home):
     shutil.copytree(ROOT / 'android-server-probe', project)
     assets = project / 'app/src/main/assets'
     assets.mkdir(parents=True, exist_ok=True)
@@ -214,7 +226,7 @@ def compile_host(config, work, launcher_art=None):
         raise BuildError('Expected one JDK under tools_root/jdk')
     env = os.environ.copy()
     env.update(JAVA_HOME=str(jdks[0].parents[1]), ANDROID_HOME=str(tools / 'sdk'),
-        ANDROID_USER_HOME=str(tools / 'android-user'), GRADLE_USER_HOME=str(tools / 'gradle-user'),
+        ANDROID_USER_HOME=str(tools / 'android-user'), GRADLE_USER_HOME=str(gradle_home),
         SERVER19_BUILD_PYTHON=str(tools / 'python311/tools/python.exe'), PYTHONDONTWRITEBYTECODE='1')
     if config.get('wheelhouse'):
         env['BH3_PYTHON_WHEELHOUSE'] = str(config['wheelhouse'])
@@ -222,6 +234,8 @@ def compile_host(config, work, launcher_art=None):
         env['PIP_FIND_LINKS'] = str(config['wheelhouse'])
     (project / 'local.properties').write_text('sdk.dir=' + str(tools / 'sdk').replace('\\', '/') + '\n', encoding='utf-8')
     gradle = tools / 'gradle/gradle-8.9/bin/gradle.bat'
+    if os.name == 'nt':
+        env.update(TEMP=str(project.parent), TMP=str(project.parent))
     run_command([gradle, '-p', project, '--offline', '--no-daemon', '--console=plain', '-Pserver19Abi=' + abi, 'assembleDebug'], work, 'android-host', env)
     return project / 'app/build/outputs/apk/debug/app-debug.apk', jdks[0]
 
