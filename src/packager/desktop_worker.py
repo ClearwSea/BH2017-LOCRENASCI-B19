@@ -9,6 +9,7 @@ import sys
 import traceback
 from .core import write_json
 from .desktop_runtime import check
+from .windows_paths import build_path
 
 
 def main():
@@ -66,7 +67,10 @@ def main():
                           keystore=str(key), key_alias=alias)
             config_path = directory / 'build-config.local.json'
             write_json(config_path, config)
-            receipt = build(load_config(config_path), reuse_data=data)
+            loaded = load_config(config_path)
+            with build_path(work) as staged:
+                loaded['work_dir'] = staged
+                receipt = build(loaded, reuse_data=data)
             if data is None:
                 data = work / 'data'
             apk = job / ('B19-' + label + '.apk')

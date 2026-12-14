@@ -111,3 +111,32 @@ def workspace(tools):
             yield root
             return
     raise BuildError('无法创建可写的短路径临时目录。可把 TEMP 设为有写入权限的短目录。' + HINT)
+
+
+@contextmanager
+def build_path(work):
+    """Keep Windows tools away from deep output paths. Return all logs to the job."""
+    if os.name != 'nt' or (units(work) <= 80 and str(work).isascii()):
+        yield work
+        return
+    # Stay on the output volume so restoring the directory needs no second copy.
+    for parent in work.parents:
+        if units(parent) > 55 or not str(parent).isascii():
+            continue
+        try:
+            folder = Path(tempfile.mkdtemp(prefix='b19-', dir=parent))
+        except OSError:
+            continue
+        staged = folder / 'w'
+        try:
+            print(f'使用短路径构建，临时目录 {folder}', flush=True)
+            yield staged
+        finally:
+            try:
+                if staged.exists():
+                    os.rename(extended(staged), extended(work))
+                folder.rmdir()
+            except OSError as error:
+                raise BuildError(f'无法将临时构建记录移回输出目录，文件保留在 {folder}。' + HINT) from error
+        return
+    raise BuildError('无法在输出盘创建可写的短目录。请选择较短的英文输出路径。' + HINT)

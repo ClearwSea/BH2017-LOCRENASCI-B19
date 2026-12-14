@@ -47,3 +47,17 @@ class WindowsPathsTests(unittest.TestCase):
                     for name, data in payload.items():
                         archive.writestr(paths.BASE_MEMBER + name, data)
                 self.assertEqual(paths.prepare(tools), 2)
+
+    @unittest.skipUnless(paths.os.name == 'nt', 'Windows paths')
+    def test_long_job_keeps_diagnostics_after_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder) / ('目录' * 32) / 'work'
+            work.parent.mkdir()
+            with self.assertRaisesRegex(ValueError, 'test failure'):
+                with paths.build_path(work) as staged:
+                    self.assertLess(paths.units(staged), 80)
+                    staged.mkdir()
+                    (staged / 'log').write_bytes(b'test')
+                    raise ValueError('test failure')
+            self.assertEqual((work / 'log').read_bytes(), b'test')
+            self.assertFalse(staged.parent.exists())

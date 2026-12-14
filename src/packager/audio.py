@@ -141,10 +141,10 @@ def prepare(client19, resources7x, decoder, output, scratch, jobs=4):
         with source.open('rb') as stream:
             stream.seek(offset)
             compressed.write_bytes(stream.read(count))
-        run = subprocess.run([str(decoder), '-i', '-o', str(wave), str(compressed)],
+        run = subprocess.run([str(decoder), '-i', '-o', wave.name, compressed.name], cwd=scratch,
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=90,
                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        if run.returncode:
+        if run.returncode or not wave.is_file():
             raise BuildError('Voice decode failed: ' + str(identity))
         (output / (str(media) + '.wem')).write_bytes(pcm_wem(wave.read_bytes()))
         compressed.unlink()
