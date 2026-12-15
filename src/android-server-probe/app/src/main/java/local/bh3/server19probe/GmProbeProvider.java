@@ -27,6 +27,16 @@ public final class GmProbeProvider implements Application.ActivityLifecycleCallb
     private static final String DOCK_HEIGHT = "dock_height";
     private Activity game;
     private TextView handle;
+    private int practiceTier;
+
+    private void showPractice(int tier) {
+        practiceTier=tier;
+        if(handle==null) return;
+        handle.setText(tier>0?"练"+tier:"GM");
+        handle.setTextColor(tier>0?0xffffda75:Color.WHITE);
+        handle.setContentDescription(tier>0?"战场模拟中，第"+tier+"阶，展开 GM":"展开 GM");
+        wakeHandle(true);
+    }
     private WindowManager.LayoutParams handlePosition;
     private WindowManager.LayoutParams panelPosition;
     private View.OnLayoutChangeListener rootSizeListener;
@@ -35,7 +45,7 @@ public final class GmProbeProvider implements Application.ActivityLifecycleCallb
     private static final long HANDLE_IDLE_MS = 3000;
     private final Runnable fadeHandle = () -> {
         if (handle != null && handle.isAttachedToWindow())
-            handle.animate().alpha(0.28f).setDuration(240).start();
+            handle.animate().alpha(practiceTier>0?0.9f:0.28f).setDuration(240).start();
     };
 
     private void wakeHandle(boolean scheduleFade) {
@@ -120,6 +130,7 @@ public final class GmProbeProvider implements Application.ActivityLifecycleCallb
         };
         root.addOnLayoutChangeListener(rootSizeListener);
         handle = button;
+        showPractice(practiceTier);
         placeHandle(activity, button, dockRight(activity), activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getFloat(DOCK_HEIGHT, -1));
         activity.getWindowManager().addView(button, handlePosition);
@@ -138,7 +149,16 @@ public final class GmProbeProvider implements Application.ActivityLifecycleCallb
         panelPosition = subwindow(activity, width, height, true);
         panelPosition.x = (root.getWidth() - width) / 2;
         panelPosition.y = (root.getHeight() - height) / 2;
-        controller = new GmOverlayController(activity, new GmMailbox(activity)::request,
+        GmMailbox mailbox=new GmMailbox(activity);
+        controller = new GmOverlayController(activity, body -> {
+            String reply=mailbox.request(body);
+            try {
+                org.json.JSONObject settings=new org.json.JSONObject(reply).optJSONObject("gameplay");
+                org.json.JSONObject arena=settings==null?null:settings.optJSONObject("current_exboss");
+                if(arena!=null) activity.runOnUiThread(()->showPractice(arena.optInt("practice")));
+            } catch(org.json.JSONException ignored) { /* GmCommands handles invalid replies. */ }
+            return reply;
+        },
                 () -> collapse(true, "button"), () -> collapse(true, "training"));
         panel = controller.createPanel();
         activity.getWindowManager().addView(panel, panelPosition);

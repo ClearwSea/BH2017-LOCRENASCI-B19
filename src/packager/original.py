@@ -137,11 +137,15 @@ def build(config, reuse_data=None, resume=False):
         stage('sakura-cycle4-branches', lambda: sakura_cycle4_branches.apply(config['client24'], work))
         from . import endless_rewards
         stage('endless-preview', lambda: endless_rewards.preview(work))
+        from . import bq_shield
+        stage('bq-shield-hit-compat', lambda: bq_shield.apply(work))
         stage('resource-packs', lambda: resources.pack(work / 'resources', work / 'embedded'))
         from . import signin_overlay
         stage('signin-recovery', lambda: signin_overlay.apply(work))
         stage('endless-continue', lambda: endless_rewards.enable_continue(work))
         stage('endless-modes', lambda: endless_rewards.install_modes(work))
+        from . import arena_modes
+        stage('arena-modes', lambda: arena_modes.install(work))
         if x86:
             from . import x86_target
             report = stage('x86-current', lambda: x86_target.apply(work / 'native/libil2cpp.so', config['zig']))

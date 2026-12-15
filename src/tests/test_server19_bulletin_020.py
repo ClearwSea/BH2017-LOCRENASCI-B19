@@ -247,7 +247,11 @@ class Bulletin020Test(unittest.TestCase):
                 self.assertGreater(current['weight'], v020['weight'])
                 latest = next(row for row in updates if row['title_button'] == '更新公告V0.4.2')
                 self.assertIn('该功能为实验性，请各位舰长小心<color=#FF4040FF>炸弹</color>。', latest['content'])
-                expected = ['更新公告V0.4.2', '更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
+                v045 = next(row for row in updates if row['title_button'] == '更新公告V0.4.5')
+                self.assertIn('4.\u00a0<color=#FF4040FF>修复</color>部分服装的特效错配卡死问题。', v045['content'])
+                self.assertIn('B19-V0.4.5', v045['content'])
+                self.assertGreater(v045['update_time'], latest['update_time'])
+                expected = ['更新公告V0.4.5', '更新公告V0.4.2', '更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
                             '更新公告V0.2.0', '更新公告V0.1.7',
                             '更新公告V0.1.6', '更新公告V0.1.5', '更新公告V0.1.4',
                             '更新公告V0.1.3', '更新公告V0.1.2']

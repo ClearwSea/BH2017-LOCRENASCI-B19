@@ -1,6 +1,14 @@
 > 更新日志由Agent自动生成
 > 打包器并未同整包进行完善验收，如有BUG请提交反馈
 
+## B19-V0.4.5 · 2026-12-15
+
+- 记忆战场新增第 1 至第 5 阶模拟挑战，练习不消耗正式次数，不锁定角色及装备，不计排名，不发奖励。
+- 模拟舰长会在不同时间挑战擅长的首领。修复排行榜无法打开、战斗结算后返回战场可能黑屏或报错，以及部分服装的特效错配卡死问题。
+- Memorial Arena practice covers tiers 1–5 without spending official attempts, locking characters or equipment, affecting rankings, or granting rewards.
+- Simulated captains now challenge preferred bosses at different times. Fixed leaderboard loading failures, black screens or errors when returning from battle, and freezes caused by mismatched outfit effects.
+- 打包器 / Builder V1.1.1+ · 补充包 / Supplements V0.3.3 · [Release](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/tag/v0.4.5)
+
 ## B19-V0.4.2 · 2026-12-15
 
 - 无尽深渊通关后可直接挑战下一层，修复首通掉落和道具效果，调整赛季结算与排行榜。

@@ -229,6 +229,33 @@ UPDATE_CONTENT_V042 = (
 )
 
 
+UPDATE_CONTENT_V045 = (
+    '<color=#FF4040FF>当前版本为V0.4.5</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '\n'
+    '<color=#00C3FFFF>本次修复与改进</color>\n'
+    '1.\xa0<color=#FF4040FF>新增</color>记忆战场<b>模拟挑战</b>，可选择第1至第5阶，反复挑战本周的三位首领。\n'
+    '2.\xa0<color=#FF4040FF>优化</color>记忆战场<b>模拟舰长</b>的排名表现。每位舰长都有擅长的首领，也会在不同时间挑战、刷新成绩。\n'
+    '3.\xa0<color=#FF4040FF>修复</color>记忆战场排行榜无法正常打开、战斗结算后返回战场可能黑屏或报错的问题。\n'
+    '4.\xa0<color=#FF4040FF>修复</color>部分服装的特效错配卡死问题。\n'
+    '\n'
+    '<color=#00C3FFFF>温馨提示</color>\n'
+    '想先练练手的舰长，可在舰桥打开<color=#00C3FFFF>「GM面板→深渊与战场→记忆战场→模拟挑战」</color>，选择难度后重新进入记忆战场。\n'
+    '\n'
+    '模拟挑战<color=#FF4040FF>不消耗挑战次数，不锁定角色和装备</color>，也不计入排名、不发放奖励。排行榜仍显示正式成绩。可在原处切回<b>正式挑战</b>，重启游戏后也会自动切回。\n'
+    '\n'
+    '本周已有战场记录的舰长，将从<color=#00C3FFFF>下周</color>起看到模拟舰长按新规则更新成绩。\n'
+    '\n'
+    '<color=#00C3FFFF>更新提示</color>\n'
+    '请使用 V1.1.1 打包器导入 B19-V0.4.5 构建主包并选择 V0.3.3 配套补充资源包重新构建 APK。覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
+    '\n'
+    '<color=#00C3FFFF>问题反馈</color>\n'
+    '如遇异常，请提交issue，并尽可能提供游戏包版本、手机型号、操作步骤、使用角色及报错截图。涉及存档的问题，请同时保留出错时的存档，方便复现与排查，感谢。\n'
+    '\n'
+    '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
+    '鸣谢 Hssssssssi，以及各位AI。'
+)
+
+
 def response(name, account, values=None, *, account_path=None):
     if name not in HANDLED_REQUESTS:
         return None
@@ -368,6 +395,12 @@ def response(name, account, values=None, *, account_path=None):
         title_button="更新公告V0.4.2", title="", event_date_str="", content=UPDATE_CONTENT_V042,
         banner_path="Server19/Announcement/Update", mark=0,
         begin_time=1767225600, end_time=2145916800, update_time=1797264000,
+    ) for show_type in (0, 1)]
+    announcements += [dict(
+        id=201911 + show_type, type=show_type, weight=113,
+        title_button="更新公告V0.4.5", title="", event_date_str="", content=UPDATE_CONTENT_V045,
+        banner_path="Server19/Announcement/Update", mark=0,
+        begin_time=1767225600, end_time=2145916800, update_time=1797321600,
     ) for show_type in (0, 1)]
     bulletins = announcements + [banner_standard, banner_ziyuan]
     whole = int((values or {}).get("type", 1)) in (0, 1)

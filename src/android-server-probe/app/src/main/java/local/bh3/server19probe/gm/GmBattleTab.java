@@ -15,7 +15,7 @@ final class GmBattleTab {
     private final GmArtwork art;
     private final FrameLayout content;
     private final TextView[] tabs=new TextView[3];
-    private final TextView locked;
+    private final TextView locked, practice;
     private final View abyss, arena, interaction;
     private int mode;
     private static final String[] BOSSES={"帕凡提","教父军团","卡莲","绯狱丸","RPC-6626","阿湿波","地藏御魂","被诅咒的英魂","影骑士·月轮"};
@@ -27,6 +27,9 @@ final class GmBattleTab {
         ui.add(bar,tabs[0],-2,25); ui.gap(bar,3); ui.add(bar,tabs[1],-2,25);
         tabs[2]=ui.button("深渊互动",()->select(2));
         ui.gap(bar,3); ui.add(bar,tabs[2],-2,25);
+        ui.spring(bar);
+        practice=ui.button("模拟挑战",this::choosePractice);
+        ui.add(bar,practice,-2,25);
         content=new FrameLayout(ui.activity); ui.weight(view,content,1);
         abyss=abyss(); arena=new Arena().view; interaction=interaction();
         locked=ui.label("",14,GmUi.DIM); locked.setGravity(Gravity.CENTER);
@@ -41,9 +44,42 @@ final class GmBattleTab {
         abyss.setVisibility(loaded&&index==0?View.VISIBLE:View.GONE);
         arena.setVisibility(loaded&&index==1?View.VISIBLE:View.GONE);
         interaction.setVisibility(loaded&&index==2?View.VISIBLE:View.GONE);
+        JSONObject arenaState=data.section("gameplay").optJSONObject("current_exboss");
+        practice.setVisibility(index==1&&arenaState!=null?View.VISIBLE:View.GONE);
+        if(arenaState!=null) {
+            int tier=arenaState.optInt("practice");
+            practice.setText(tier==0?"模拟挑战":"模拟中 · "+tier+" 阶");
+            ui.enabled(practice,arenaState.optBoolean("available")&&!arenaState.optBoolean("active")
+                &&!arenaState.optBoolean("practice_active"));
+            ui.style(practice,tier>0);
+        }
         locked.setVisibility(loaded?View.GONE:View.VISIBLE);
         locked.setText("正在读取深渊与战场");
         for(int i=0;i<tabs.length;i++) ui.style(tabs[i],i==index);
+    }
+
+    private void choosePractice() {
+        JSONObject state=data.section("gameplay").optJSONObject("current_exboss");
+        if(state==null) return;
+        String[] choices={"正式挑战","模拟 · 第 1 阶","模拟 · 第 2 阶","模拟 · 第 3 阶","模拟 · 第 4 阶","模拟 · 第 5 阶"};
+        int[] tier={state.optInt("practice")};
+        new AlertDialog.Builder(ui.activity)
+            .setTitle("记忆战场 · 选择挑战模式")
+            .setSingleChoiceItems(choices,tier[0],(dialog,index)->tier[0]=index)
+            .setNegativeButton("取消",null)
+            .setPositiveButton("下一步",(dialog,which)->{
+                if(tier[0]==state.optInt("practice")) return;
+                String message=tier[0]==0?"恢复正式次数和装备锁定，成绩与奖励正常结算。":
+                    "本周三名首领均使用所选难度，可反复挑战。模拟不扣次数、不锁角色或装备、不计排名、不发奖励。排行榜显示正式成绩。重启游戏恢复正式挑战。";
+                new AlertDialog.Builder(ui.activity).setTitle(choices[tier[0]])
+                    .setMessage(message+"\n请在舰桥切换，随后重新进入记忆战场。")
+                    .setNegativeButton("取消",null)
+                    .setPositiveButton("切换",(d,w)->data.commands.send(
+                        GmCommands.command("exboss_practice","tier",tier[0],"begin",state.optLong("begin"),
+                            "revision",state.optString("revision")),
+                        reply->applied(reply,"已切换至"+choices[tier[0]]+"，请重新进入战场")))
+                    .show();
+            }).show();
     }
 
     private View interaction() {
@@ -193,7 +229,7 @@ final class GmBattleTab {
             JSONObject current=gameplay.optJSONObject("current_exboss");
             if(current!=null) {
                 entered=current.optBoolean("entered");
-                editable=current.optBoolean("available")&&!current.optBoolean("active")&&!current.optBoolean("settled");
+                editable=current.optInt("practice")==0&&current.optBoolean("available")&&!current.optBoolean("active")&&!current.optBoolean("settled");
                 load(thisWeek,current.optJSONArray("bosses"));
             }
             load(nextWeek,gameplay.optJSONArray("next_bosses"));
@@ -231,11 +267,16 @@ final class GmBattleTab {
                 (future||(editable&&!entered))&&i<list.size());
             restore.setVisibility(future?View.VISIBLE:View.GONE);
             boolean reset=!future&&entered;
-            apply.setText(reset?"重置本周（自动备份）":"应用战场配置");
+            apply.setText(!future&&practiceActive()?"请先退出模拟":reset?"重置本周（自动备份）":"应用战场配置");
             ui.enabled(apply,(future||editable)&&(reset||list.size()==3)); ui.style(apply,!reset);
             if(reset) {
                 apply.setTextColor(GmUi.RED); apply.setBackground(ui.shape(0xff302631,0xff984e56,7));
             }
+        }
+
+        boolean practiceActive() {
+            JSONObject state=data.section("gameplay").optJSONObject("current_exboss");
+            return state!=null&&state.optInt("practice")>0;
         }
 
         void apply() {
