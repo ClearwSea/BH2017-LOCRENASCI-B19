@@ -1,9 +1,12 @@
 """Desktop packager stage coverage and input validation checks."""
 import ast
+import hashlib
+import os
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from packager.core import BuildError, ROOT
@@ -36,6 +39,7 @@ class DesktopPackagerTests(unittest.TestCase):
         tools = root / 'tools'
         for rel in (
             'zig/zig.exe', 'ffmpeg/ffmpeg.exe', 'vgmstream/vgmstream-cli.exe',
+            'android/gradle-user/caches/sample.jar',
             'android/sdk/platforms/android-35/android.jar',
             'android/sdk/build-tools/35.0.0/zipalign.exe',
             'android/sdk/build-tools/35.0.0/apksigner.bat',
@@ -59,12 +63,19 @@ class DesktopPackagerTests(unittest.TestCase):
             'keystore': '',
         }
 
-    def test_check_accepts_valid_inputs_and_rejects_bad_archives(self):
+    @patch('packager.windows_paths.inventory', return_value={'caches/sample.jar': hashlib.sha256(b'x').hexdigest()})
+    def test_check_accepts_valid_inputs_and_rejects_bad_archives(self, inventory):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             settings = self._valid_fixture(root)
             checked = check(settings)
             self.assertEqual(checked['client19'], (root / 'c19.apk').resolve())
+            if os.name == 'nt':
+                inventory.assert_called()
+                (root / 'tools/android/gradle-user/caches/sample.jar').write_bytes(b'corrupt')
+                with self.assertRaisesRegex(BuildError, '离线依赖缺失或损坏'):
+                    check(settings)
+                settings = self._valid_fixture(root)
 
             with zipfile.ZipFile(root / 'c19.apk', 'w') as z:
                 z.writestr('other.txt', b'not-an-apk')

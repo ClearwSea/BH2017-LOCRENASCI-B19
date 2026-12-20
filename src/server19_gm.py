@@ -49,8 +49,65 @@ def abyss_mode():
     return _CONFIG.get('abyss_mode', 'standard')
 
 
+ROTATION_LIMITS = {'exploration_days': 6, 'trial_weeks': 3}
+
+
+def _rotation_fields(value):
+    fields = {key: value.get(key, 0) for key in ROTATION_LIMITS}
+    if any(type(n) is not int or not 0 <= n <= ROTATION_LIMITS[k] for k, n in fields.items()):
+        raise ValueError('外传轮换设置超出范围')
+    return fields
+
+
+def period_key(key, now):
+    day = (int(now) + 4 * 3600) // 86400
+    return day if key == 'exploration_days' else (day + 3) // 7
+
+
+def _temporary(rows):
+    if not isinstance(rows, dict) or not rows.keys() <= ROTATION_LIMITS.keys():
+        raise ValueError('未知的临时轮换')
+    for key, pair in rows.items():
+        if (not isinstance(pair, list) or len(pair) != 2 or any(type(n) is not int for n in pair)
+                or not 0 <= pair[1] <= ROTATION_LIMITS[key] or pair[0] < 0):
+            raise ValueError('临时轮换设置不正确')
+    return deepcopy(rows)
+
+
+def temporary_offset(key, now):
+    pair = _CONFIG.get('temporary_rotation', {}).get(key)
+    if pair and pair[0] == period_key(key, now):
+        return pair[1]
+    return None
+
+
+def rotation_offset(key, now=None):
+    offset = temporary_offset(key, time.time() if now is None else now)
+    return _CONFIG.get(key, 0) if offset is None else offset
+
+
+def rotate_once(path, values, temporary, now):
+    current = describe(path.parent, now)
+    payload = {k: current[k] for k in ('abyss_temperature', 'next_bosses')}
+    payload.update(values)
+    save(path.parent, payload, current['effective_begin'], now, temporary=temporary)
+    configure(path.parent)
+
+
+def save_rotation(path, account, option, value, expected_begin):
+    if account.get('stage_runtime', {}).get('active'):
+        raise ValueError('请先结束当前战斗，再切换外传轮换')
+    current = describe(path.parent)
+    values = {k: current[k] for k in ('abyss_temperature', 'next_bosses')}
+    if option not in ROTATION_LIMITS:
+        raise ValueError('未知外传轮换选项')
+    values[option] = value
+    save(path.parent, values, expected_begin)
+    configure(path.parent)
+
+
 def _validate(value):
-    if not isinstance(value, dict) or (set(value) - {'abyss_mode'}) != {'schema', 'abyss_temperature', 'exboss_overrides'} or \
+    if not isinstance(value, dict) or (set(value) - {'abyss_mode', 'temporary_rotation'} - ROTATION_LIMITS.keys()) != {'schema', 'abyss_temperature', 'exboss_overrides'} or \
             type(value['schema']) is not int or value['schema'] != 1:
         raise ValueError('服务端调整配置格式不正确')
     overrides = value['exboss_overrides']
@@ -65,7 +122,8 @@ def _validate(value):
             raise ValueError('记忆战场配置周期不正确')
         clean[key] = _bosses(bosses)
     return {'schema': 1, 'abyss_temperature': _temperature(value['abyss_temperature']),
-            'exboss_overrides': clean, 'abyss_mode': _mode(value.get('abyss_mode', 'standard'))}
+            **_rotation_fields(value), **({'temporary_rotation': _temporary(value['temporary_rotation'])}
+                                         if 'temporary_rotation' in value else {}), 'exboss_overrides': clean, 'abyss_mode': _mode(value.get('abyss_mode', 'standard'))}
 
 
 def _path(data_directory):
@@ -83,17 +141,17 @@ def describe(data_directory, now=None):
     now = time.time() if now is None else now
     config = read(data_directory)
     _, next_begin = period(now)
-    return {'abyss_mode': config.get('abyss_mode', 'standard'), 'abyss_temperature': config['abyss_temperature'],
+    return {**_rotation_fields(config), 'abyss_mode': config.get('abyss_mode', 'standard'), 'abyss_temperature': config['abyss_temperature'],
             'next_bosses': deepcopy(config['exboss_overrides'].get(str(next_begin))),
             'effective_begin': next_begin,
             'bosses': [{'id': identity, 'name': name} for identity, name in BOSSES],
             'temperature_min': 0, 'temperature_max': 180000}
 
 
-def save(data_directory, values, expected_effective_begin, now=None):
+def save(data_directory, values, expected_effective_begin, now=None, *, temporary=None):
     """Write next period only; preserve a previously selected current period."""
     now = time.time() if now is None else now
-    if not isinstance(values, dict) or (set(values) - {'abyss_mode'}) != {'abyss_temperature', 'next_bosses'}:
+    if not isinstance(values, dict) or (set(values) - {'abyss_mode'} - ROTATION_LIMITS.keys()) != {'abyss_temperature', 'next_bosses'}:
         raise ValueError('服务端调整参数格式不正确')
     temperature = _temperature(values['abyss_temperature'])
     selected = None if values['next_bosses'] is None else _bosses(values['next_bosses'])
@@ -106,7 +164,13 @@ def save(data_directory, values, expected_effective_begin, now=None):
         overrides.pop(str(next_begin), None)
     else:
         overrides[str(next_begin)] = selected
-    value = _validate({'schema': 1, 'abyss_temperature': temperature, 'exboss_overrides': overrides,
+    timed = {k: v for k, v in previous.get('temporary_rotation', {}).items()
+             if k not in values and v[0] == period_key(k, now)}
+    if temporary is not None:
+        timed.update(_temporary(temporary))
+    value = _validate({**_rotation_fields({**previous, **values}),
+                       **({'temporary_rotation': timed} if timed else {}),
+                       'schema': 1, 'abyss_temperature': temperature, 'exboss_overrides': overrides,
                        'abyss_mode': values.get('abyss_mode', previous.get('abyss_mode','standard'))})
     path = _path(data_directory)
     path.parent.mkdir(parents=True, exist_ok=True)

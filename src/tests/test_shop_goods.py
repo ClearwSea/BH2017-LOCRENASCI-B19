@@ -21,7 +21,7 @@ class ShopGoodsTests(unittest.TestCase):
         cls.shop.CONFIG_PATH = root / "server19_shop_config.json"
         cls.shop.META_DIR = root / ".local-baseline/server19-dev/metadata-cg-icons-corrected/_exceloutputasset"
         cls.shop.reload_config()
-        fragment_spec = importlib.util.spec_from_file_location("fragments_under_test", Path(__file__).resolve().parents[1] / "server19_avatar_fragments.py")
+        fragment_spec = importlib.util.spec_from_file_location("fragments_under_test", root / "server19_avatar_fragments.py")
         cls.shop.fragments = importlib.util.module_from_spec(fragment_spec)
         fragment_spec.loader.exec_module(cls.shop.fragments)
 

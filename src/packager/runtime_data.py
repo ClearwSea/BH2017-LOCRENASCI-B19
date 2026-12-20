@@ -20,6 +20,10 @@ _COMBO_RESIST_ROOTS = {
     'Sakura_GW_ComboClearResist': 'bc2e7cace2c9a0dcd14845be0d47e5d747b302d5bef99e9b46740654d5ca53e0',
 }
 _COMBO_RESIST_STRINGMAP_SHA = '87020a6c2c09f42f1509fb260e01c4983604ca4f5524d6af69e1b6414dc861d7'
+_ORDINARY_SHIELD_ROOTS = {
+    'Himeko_VV_ChargeCriticalChanceUp': 'beab5e9aa4527ba70996e0131efe08503212455902c05947baf57eb4f62c6fac',
+    'Theresa_TP_BonusDamageOnShieldOff': '1b86ade7d914b9d6d9d5392e354e6ac4f15f27d5bb4b72151f59a0aa8ae88fe4',
+}
 
 
 def resource_capabilities(native, resource_manifest):
@@ -28,7 +32,7 @@ def resource_capabilities(native, resource_manifest):
 
     with Path(native).open('rb') as stream:
         elf = stream.read(20)
-    if elf[:4] != b'\x7fELF' or elf[4:6] != b'\x01\x01' or elf[18:20] != b'\x28\x00':
+    if elf[:4] != b'\x7fELF' or elf[4:6] != b'\x01\x01' or elf[18:20] not in (b'\x28\x00', b'\x03\x00'):
         return []
 
     entries = {row['path']: row for row in read_json(resource_manifest)['entries']}
@@ -48,6 +52,22 @@ def resource_capabilities(native, resource_manifest):
         # and binds their unchanged data through the new artifact fingerprints.
         triplet = (digest(Path(native)), hashlib.sha256(stringmap).hexdigest(),
                    hashlib.sha256(abilities).hexdigest())
+        # Both ordinary-shield handlers are tested on these exact libraries.
+        # The two consumers reference string 22617 in this reviewed table.
+        from .fast_mode import ARM as arm_sha, X86 as x86_sha
+        current = {b'\x28\x00': arm_sha,
+                   b'\x03\x00': x86_sha}
+        if triplet == (current[elf[18:20]],
+                       '898a5e43dbd685594456a7eacad4c96fe4c1a181fc5d9c873007434ca10b0521',
+                       'b92a045adcdaa83aae7fd63eb416d6eda783cd1748f7c1c7d863a9b7627c917d'):
+            roots = {**_COMBO_RESIST_ROOTS, **_ORDINARY_SHIELD_ROOTS}
+            if stringmap.split(b'\x1f')[22617:22618] != [b'BH3Issue24OrdinaryShieldOff']:
+                return []
+            fingerprints = {name: (sha, sha, ()) for name, sha in roots.items()}
+            adapt_ability_data(abilities, stringmap, fingerprints)
+            return ['avatar_combo_resist_v1', 'avatar_ordinary_shield_predicate_v1']
+        if elf[18:20] != b'\x28\x00':
+            return []
         if triplet in (
             (memorial_arena_native,
              '898a5e43dbd685594456a7eacad4c96fe4c1a181fc5d9c873007434ca10b0521',

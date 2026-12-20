@@ -467,7 +467,7 @@ final class Valkyries {
         if(state.optBoolean("skillsMax")) return true;
         for(JSONObject skill:list(obj(m.data,"skills").optJSONArray(key(id)))) {
             for(JSONObject sub:list(skill.optJSONArray("subs")))
-                if(obj(state,"skills").optInt(key(id(sub)),1)<sub.optInt("max")) return false;
+                if(obj(state,"skills").optInt(key(id(sub)),0)<sub.optInt("max")) return false;
         }
         return true;
     }

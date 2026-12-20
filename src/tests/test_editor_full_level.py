@@ -57,6 +57,7 @@ class FullLevelTemplateTests(unittest.TestCase):
 
         prototype = json.loads((ASSETS / 'prototype-data.json').read_bytes())
         story = json.loads((ASSETS / 'story-data.json').read_bytes())
+        editor = {**prototype['skills'], '601': story['skills601']}
         recommendations = {row['id']: row['adv']['superior']
                            for row in [*prototype['valkyries'], story['avatar601']]}
         self.assertEqual(len(recommendations), 27)
@@ -83,6 +84,17 @@ class FullLevelTemplateTests(unittest.TestCase):
                           for skill in avatar['skill_list'] for sub in skill['sub_skill_list']}
                 self.assertTrue(expected)
                 self.assertEqual(actual, expected)
+                # Replay the editor's per-avatar operation list independently.
+                # A pre-filled template or a shared partner could hide omissions.
+                blank = {'avatar_list': [{'avatar_id': identity, 'star': 5, 'level': 80, 'skill_list': []}]}
+                for group in editor[str(identity)]:
+                    for sub in group['subs']:
+                        blank = inventory.apply(blank, catalog, {
+                            'op': 'skill', 'avatar_id': identity, 'skill_id': group['id'],
+                            'sub_skill_id': sub['id'], 'level': sub['max']})
+                edited = {(s['skill_id'], r['sub_skill_id']): r['level']
+                          for s in blank['avatar_list'][0]['skill_list'] for r in s['sub_skill_list']}
+                self.assertEqual(edited, expected)
                 for slot, key in enumerate(('weapon', 'st1', 'st2', 'st3'), 1):
                     uid = avatar[inventory.SLOTS[slot]]
                     self.assertNotIn(uid, worn)

@@ -28,7 +28,15 @@ class BatchWorkerTests(unittest.TestCase):
                     target = config['abi']
                     work = Path(config['work_dir'])
                     if calls:
-                        self.assertEqual(reuse_data, work.parents[1] / 'A32/work/data')
+                        # On Windows the second build may run in a temporary short path.
+                        # The first one's data must already be back under the original job.
+                        job, = (p for p in root.glob('B19-*') if (p / 'A32/work/data').is_dir())
+                        self.assertEqual(reuse_data, job / 'A32/work/data')
+                        self.assertEqual((reuse_data / 'source').read_text(), calls[0])
+                    else:
+                        self.assertIsNone(reuse_data)
+                    (work / 'data').mkdir(parents=True)
+                    (work / 'data/source').write_text(target)
                     calls.append(target)
                     (work / 'embedded').mkdir(parents=True)
                     (work / 'candidate.apk').write_text(target)

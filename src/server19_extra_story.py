@@ -3,8 +3,10 @@ from copy import deepcopy
 import hashlib,json
 from pathlib import Path
 import server19_stage as stage
+import server19_spaces as spaces
 
 _CONFIG=None
+FAST_STAGES = set()
 
 def configure(directory):
     global _CONFIG
@@ -16,7 +18,23 @@ def configure(directory):
     for name,digest in ready['table_sha256'].items():
         if hashlib.sha256((directory/name).read_bytes()).hexdigest()!=digest:raise ValueError('Extra table changed: '+name)
     rows=json.loads((directory/'stagedata_main').read_bytes());ids=set(ready['stage_ids']);selected={r['levelId']:r for r in rows if r['levelId'] in ids}
-    assert len(selected)==len(ids) and all(r['type']==7 and r['difficulty']==1 and all(p == 0 or p in ids for p in r['preLevelID']) for r in selected.values())
+    if len(selected) != len(ids):
+        raise ValueError('Missing extra story levels')
+    for identity, row in selected.items():
+        spaces.validate_level(row)
+        # The original 48 challenge stages report 4500/75 on victory but
+        # retain obsolete 3000/50 caps. Only lift these exact stale pairs.
+        if identity in spaces.CHALLENGE:
+            for field, cap, expected in (('scoinReward','maxScoinReward',(4500,3000)),
+                                         ('avatarExpReward','maxAvatarExpReward',(75,50))):
+                if (row[field], row[cap]) == expected:
+                    row[cap] = row[field]
+        if any(p and p not in ids for p in row['preLevelID']):
+            raise ValueError('Inconsistent extra story level '+str(identity))
+    if ready.get('kallen_boundary', {}).get('challenge_acts_open'):
+        if not (spaces.TRIALS | set(spaces.CHALLENGE)) <= ids:
+            raise ValueError('Incomplete challenge modes')
+        spaces.configure(directory)
     original_config,original_ids=stage.stage_config,stage.supported_stage_ids
     stage.stage_config=lambda identity=stage.STAGE_ID:deepcopy(selected[identity]) if identity in selected else original_config(identity)
     stage.supported_stage_ids=lambda:tuple(sorted(set(original_ids())|ids))
@@ -26,6 +44,11 @@ def configure(directory):
         stage.STORY_TRIAL_AVATARS[identity] = tuple(avatars)
     stage.TABLE_OVERRIDES['stagedata_main']=directory/'stagedata_main'
     _CONFIG=dict(directory=directory,ids=ids,chapters=json.loads((directory/'extrastorychapter').read_bytes()),areas=json.loads((directory/'extrastoryarea').read_bytes()),acts=json.loads((directory/'extrastoryact').read_bytes()),groups=json.loads((directory/'extrastoryachievegroup').read_bytes()))
+    areas = {r['areaId'] for r in _CONFIG['areas'] if r['chapterId'] in (1, 2)}
+    FAST_STAGES.clear()
+    FAST_STAGES.update(i for act in _CONFIG['acts'] if act['areaId'] in areas
+                       for i in act['stageIdList'] if i in selected)
+    spaces.configure_rotation(_CONFIG['acts'])
     # Every map zone needs a runtime area object, even with no available acts.
     # Native ExtraStoryAreaDataItem.IsUnlock returns false for an empty act list.
     if (directory/'extra-achievement-catalog.json').is_file():
@@ -34,6 +57,8 @@ def configure(directory):
     for row in selected.values():
         stage.first_clear_drop_plan(row)
         for challenge in row['challengeList']:stage._reward(challenge['rewardId'])
+    spaces.LIMITED.clear()
+    spaces.LIMITED.update(i for i, row in selected.items() if row['enterTimes'] < 65535)
     return sorted(ids)
 
 
@@ -102,9 +127,17 @@ def claim_group_rewards(account, group_id, account_path=None):
     return dict(retcode=0, achieve_id=group_id, reward_list=[reward])
 
 
+def rotation_packets(account):
+    import server19_initialization as initialization
+    return [initialization.response('GetStageDataReq', account),
+            response('GetExtraStoryDataReq', account)]
+
+
 def response(name,account,values=None,*,account_path=None):
     if _CONFIG is None:return None
     c=_CONFIG;values=values or {};begin,end=1,1893456000
+    if name in (spaces.GET, spaces.RESET):
+        return spaces.response(name, account, values, account_path)
     if name=='SwitchDynamicHardLvReq':
         path=Path(account_path or stage.DEFAULT_ACCOUNT).resolve()
         with stage._transaction_lock(path):
@@ -113,20 +146,30 @@ def response(name,account,values=None,*,account_path=None):
             settings['is_dynamic_hard_lv']=not settings.get('is_dynamic_hard_lv',False)
             stage._save(path,before,current);stage._sync(account,current)
         return 'SwitchDynamicHardLvRsp',dict(retcode=0,is_dynamic_hard_lv=settings['is_dynamic_hard_lv'])
-    def act(row):return dict(act_id=row['actId'],begin_time=begin,end_time=end)
+    from server19_business_clock import day_bounds
+    import time
+    now = int(time.time())
+    weekly_act = spaces.trial_act(now)
+    daily = spaces.daily_acts(now)
+    bounds = day_bounds(now)
+    visible = [r for r in c['acts'] if r['actType'] != 4 or r['actId'] in daily or r['actId'] == weekly_act]
+
+    def act(row):
+        start, stop = bounds if row['actId'] in daily else (begin, end)
+        return dict(act_id=row['actId'], begin_time=start, end_time=stop)
     if name=='GetExtraStoryDataReq':
         chapters=[]
         for chapter in c['chapters']:
             areas=[]
             for area in c['areas']:
                 if area['chapterId']!=chapter['chapterId']:continue
-                acts=[act(r) for r in c['acts'] if r['areaId']==area['areaId']]
+                acts=[act(r) for r in visible if r['areaId']==area['areaId']]
                 areas.append(dict(area_id=area['areaId'],act_list=acts,begin_time=begin,end_time=end))
             chapters.append(dict(chapter_id=chapter['chapterId'],min_player_level=chapter['minPlayerLevel'],area_list=areas,begin_time=begin,end_time=end,is_need_key=False))
         return 'GetExtraStoryDataRsp',dict(retcode=0,chapter_list=chapters,is_dynamic_hard_lv=bool(account.get('extra_story_settings',{}).get('is_dynamic_hard_lv',False)),chapter_key_list=[])
     if name=='GetExtraStoryActivityActReq':
         ids={r['areaId'] for r in c['areas'] if r['chapterId']==values.get('chapter_id')}
-        return 'GetExtraStoryActivityActRsp',dict(retcode=0,act_list=[act(r) for r in c['acts'] if r['areaId'] in ids])
+        return 'GetExtraStoryActivityActRsp',dict(retcode=0,act_list=[act(r) for r in visible if r['areaId'] in ids])
     if name=='GetExtraStoryAchieveDataReq':
         return achievement_snapshot(account, values.get('chapter_id'))
     if name=='GetExtraStoryAchieveRewardReq':

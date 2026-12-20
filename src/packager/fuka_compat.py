@@ -52,13 +52,13 @@ def apply(native):
     return signature
 
 
-def verify_apk(apk):
+def verify_apk(apk, *, expected=None):
     spec = read_json(SPEC_PATH)
     with zipfile.ZipFile(apk) as package:
         with package.open(NATIVE_ENTRY) as stream:
             signature = hashlib.file_digest(stream, 'sha256').hexdigest()
-        if signature != spec['after_sha256']:
-            raise BuildError('Signed APK does not contain the reviewed V0.3.1 ARM library')
+        if signature != (expected or spec['after_sha256']):
+            raise BuildError('Signed APK does not contain the reviewed ARM library')
         with package.open('assets/runtime.zip') as stream, zipfile.ZipFile(stream) as runtime:
             capabilities = json.loads(runtime.read('build-capabilities.json'))
         if capabilities['native_sha256'] != signature:

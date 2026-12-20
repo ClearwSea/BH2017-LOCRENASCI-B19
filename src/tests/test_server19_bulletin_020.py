@@ -251,7 +251,14 @@ class Bulletin020Test(unittest.TestCase):
                 self.assertIn('4.\u00a0<color=#FF4040FF>修复</color>部分服装的特效错配卡死问题。', v045['content'])
                 self.assertIn('B19-V0.4.5', v045['content'])
                 self.assertGreater(v045['update_time'], latest['update_time'])
-                expected = ['更新公告V0.4.5', '更新公告V0.4.2', '更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
+                self.assertIn('该公告面向V0.4.5', v045['content'])
+                v050 = next(row for row in updates if row['title_button'] == '更新公告V0.5.0')
+                self.assertGreater(v050['update_time'], v045['update_time'])
+                self.assertIn('当前版本为V0.5.0', v050['content'])
+                self.assertIn('9.\u00a0<color=#FF4040FF>修复</color>女武神·强袭', v050['content'])
+                self.assertIn('10.\u00a0<color=#FF4040FF>修复</color>凯旋「爆发斩击」、紫苑「真身击破」', v050['content'])
+                self.assertIn('「技能一键满级」', v050['content'])
+                expected = ['更新公告V0.5.0', '更新公告V0.4.5', '更新公告V0.4.2', '更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
                             '更新公告V0.2.0', '更新公告V0.1.7',
                             '更新公告V0.1.6', '更新公告V0.1.5', '更新公告V0.1.4',
                             '更新公告V0.1.3', '更新公告V0.1.2']

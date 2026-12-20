@@ -1,4 +1,4 @@
-"""Verify launcher B19-V0.4.5 version, detail notice links, and reading gate."""
+"""Verify launcher B19-V0.5.0 version, detail notice links, and reading gate."""
 from pathlib import Path
 import unittest
 
@@ -12,7 +12,7 @@ class LauncherNoticeTests(unittest.TestCase):
         activity = (JAVA_DIR / 'IntegratedActivity.java').read_text(encoding='utf-8')
         notice = (JAVA_DIR / 'LauncherNotice.java').read_text(encoding='utf-8')
 
-        self.assertIn('static final String VERSION = "B19-V0.4.5";', screen)
+        self.assertIn('static final String VERSION = "B19-V0.5.0";', screen)
         self.assertIn('项目仅供数字遗产保存与学习交流，版权归米哈游所有。', screen)
         self.assertIn('禁止倒卖；如果你是花钱付费获取，说明你被骗了，请申请退款并举报。', screen)
         self.assertIn('https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest', screen)

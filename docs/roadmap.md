@@ -19,10 +19,10 @@ Python服务端业务位于`src/server19*.py`，兼容规则位于`src/rules/`�
 | 1 | 从1.9提取类型、协议与原生库，读取2.4参考表 | 只读分析输入、协议与基础表 |
 | 2 | 恢复251张基础表，应用材料导航、跨版本补行、商店与每日使命规则 | 有效服务端表 |
 | 3 | 从生成表关联外传、轮回、委托、料理与无尽数据 | 派生目录与客户端表 |
-| 4 | 对1.9原生库按依赖顺序应用兼容补丁 | 适配的ARMv7客户端库 |
+| 4 | 对1.9原生库按依赖顺序应用兼容补丁 | 所选架构的 ARMv7 或 X86 客户端库 |
 | 5 | 提取并修补2.4资源，转换7.x语音与USM视频，读取独立补充ZIP | 客户端资源与视频集合 |
 | 6 | 配置Python服务端运行数据，编译Android启动界面和承载层 | 运行包、DEX与辅助库 |
-| 7 | 组装、对齐和签名 | 单APK、配套视频ZIP与构建记录 |
+| 7 | 组装、对齐和签名，逐个 APK 校验技能与存档编辑器 | 所选架构的 APK、共用视频 ZIP 与构建记录 |
 
 ## 从哪里修改
 
@@ -30,6 +30,7 @@ Python服务端业务位于`src/server19*.py`，兼容规则位于`src/rules/`�
 | --- | --- |
 | `src/packager/desktop.py`、`src/packager/reference_window.py` | 桌面交互、输入参考与签名帮助 |
 | `src/packager/desktop_worker.py`、`src/packager/original.py` | GUI子进程、签名配置与完整构建顺序 |
+| `src/packager/runtime_data.py`、`src/packager/skill_acceptance.py` | 技能兼容标记和签名后检查。变更原生库或战斗能力表时，分别验证 A32 与 X86 的普通护盾判定、共享技能同步和编辑器技能目录。构建记录中的 `verify-skills` 会列出实际验证的升级次数 |
 | `src/packager/core.py`及根目录生成模块 | 独立数据阶段、输入提取与表单生成 |
 | `src/packager/runtime_data.py`及资源处理模块 | 服务端运行数据与资源组织 |
 | `src/rules/`、`src/profiles/` | 表单差分、派生配方、原生补丁及版本配置 |

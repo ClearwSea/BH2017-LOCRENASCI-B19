@@ -82,6 +82,62 @@ def draw(config):
     return plan, audit
 
 
+def overflow(account, plan):
+    """Capacity preflight for a single stack or a combined fixed reward."""
+    import server19_stage as stage
+    gear = len(account.get('weapon_list', [])) + len(account.get('stigmata_list', []))
+    for (identity, _), amount in stage._drop_totals(plan).items():
+        kind, meta = stage._item_metadata(identity)
+        if kind in ('weapon', 'stigmata'):
+            limit = stage._u32(account['main']['equipment_size_limit'], 'equipment slots')
+            owned = gear
+            gear += amount
+        else:
+            if kind == 'avatar_fragment':
+                from server19_avatar_fragments import AUDITED_IDS
+                rows = [v.get('fragment', 0) for v in account['avatar_list']
+                        if v['avatar_id'] == AUDITED_IDS[identity]]
+            elif kind == 'material':
+                rows = [v.get('num', 0) for v in account.get('material_list', []) if v['id'] == identity]
+            else:
+                raise ValueError('Unexpected stage reward type')
+            if len(rows) > 1:
+                raise ValueError('Duplicate stored reward identities')
+            owned = stage._u32(rows[0] if rows else 0, 'owned quantity')
+            limit = meta['quantityLimit']
+        if owned > limit:
+            raise ValueError('Invalid inventory count')
+        if owned + amount > limit:
+            return dict(owned=owned, limit=limit)
+    return None
+
+
+def fit(account, plan, audit):
+    # Keep the roll in the immutable Begin audit. Never redirect its weight
+    # to a different reward or roll again on retry.
+    if not plan:
+        return plan
+    cap = overflow(account, plan)
+    if not cap:
+        return plan
+    if len(plan) != 1:
+        raise ValueError('Unexpected repeat slot count')
+    audit['capacity_skip'] = dict(cap, item=plan[0])
+    return []
+
+
+def notify(directory):
+    """An optional toast must never change a committed Begin response."""
+    import os
+    import logging
+    tmp = directory / 'repeat-full.tmp'
+    try:
+        tmp.write_bytes(b'1')
+        os.replace(tmp, directory / 'repeat-full')
+    except OSError:
+        logging.getLogger(__name__).warning('Repeat capacity notice unavailable', exc_info=True)
+
+
 def validate_active(active, config):
     """Validate saved snapshot against metadata; current policy may be edited.
 
@@ -102,6 +158,15 @@ def validate_active(active, config):
                 begin.get("progress") != config["maxProgress"]:
             return False
         category = audit.get("selected_category")
+        if 'capacity_skip' in audit:
+            skip = audit['capacity_skip']
+            if category not in ('material', 'equipment') or plan != [] or not isinstance(skip, dict):
+                return False
+            owned, limit = skip['owned'], skip['limit']
+            if (type(owned) is not int or type(limit) is not int or not 0 <= owned <= limit
+                    or owned + policy['quantity'] <= limit):
+                return False
+            plan = [skip['item']]
         if category == "none":
             no_item_weight = policy["weights"]["none"] + sum(policy["weights"][key]
                 for key in ("material", "equipment") if not eligible[key])

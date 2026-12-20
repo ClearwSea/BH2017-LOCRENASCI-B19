@@ -12,7 +12,9 @@ from .core import BuildError
 from . import x86_legacy, x86_ui, x86_equip, x86_shield, x86_training
 
 
-EXPECTED_SHA256 = '179a7054a7feed042288bbd7ae2021561db340e9a29101dbaa3623e21abe773e'
+from . import fast_mode
+
+EXPECTED_SHA256 = fast_mode.X86
 
 
 def sha(data):
@@ -85,6 +87,8 @@ def apply(native, zig):
         for layer in (x86_cabin, x86_story_extra, x86_pages, x86_dialog):
             data = layer.apply(data, zig)
             layers[layer.__name__.split('.')[-1]] = sha(data)
+        data = fast_mode.patch(data, EXPECTED_SHA256)
+        layers['fast_mode'] = sha(data)
         if sha(data) != EXPECTED_SHA256:
             raise BuildError('x86 final native output does not match reviewed image')
         staged.write_bytes(data)

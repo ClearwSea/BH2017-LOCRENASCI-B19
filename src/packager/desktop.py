@@ -37,11 +37,16 @@ STAGES = {
     'fuka-ai-plan-a': '同步迅羽助战 AI',
     'sakura-cycle4-branches': '生成樱色轮回分支',
     'endless-preview': '生成深渊首通道具预览',
+    'bq-shield-hit-compat': '处理山吹护盾受击特效',
+    'extra-story-levels': '生成外传关卡和轮换数据',
     'resource-packs': '打包客户端资源',
     'signin-recovery': '处理签到补领与暂存',
     'endless-continue': '同步深渊连续挑战层数',
     'endless-modes': '配置深渊互动模式',
+    'arena-modes': '配置记忆战场模式',
     'x86-current': '应用并检查 x86 实验补丁',
+    'arm-fast-mode': '同步 ARM 狂暴模式选择',
+    'extra-story-modes': '写入外传玩法及主线与外传控制台',
     'runtime-capabilities': '生成服务端运行时',
     'android-compile': '编译 Android 启动壳',
     'announcement-layout': '生成公告布局',
@@ -54,6 +59,7 @@ STAGES = {
     'align': '对齐 APK',
     'sign': '签名 APK',
     'verify-signature': '校验 APK 签名',
+    'verify-skills': '校验角色技能升级与存档编辑器',
 }
 
 
@@ -325,7 +331,7 @@ class Builder:
     def stage_names(self):
         intel = getattr(self, 'active_abi', self.fields['abi'].get()) == 'x86'
         excluded = ({'native-from-original', 'v030-native-overlay', 'memorial-arena-level-gate',
-                     'fuka-story-ai-compat'} if intel else {'x86-six-batches', 'x86-current'})
+                     'fuka-story-ai-compat', 'arm-fast-mode'} if intel else {'x86-six-batches', 'x86-current'})
         names = [key for key in STAGES if key not in excluded]
         self.progress.configure(maximum=len(names))
         return names

@@ -18,11 +18,12 @@ public final class GmOverlayController {
     private GmArtwork artwork;
     private GmData data;
     private GmSupplyTab supply;
+    private GmStoryTab story;
     private GmLabTab lab;
-    private final View[] pages=new View[6];
-    private final TextView[] tabs=new TextView[6];
+    private final View[] pages=new View[7];
+    private final TextView[] tabs=new TextView[7];
     private int active=-1;
-    private static final String[] NAMES={"发物品","调资源","改商店","深渊与战场","补给","虚拟训练场"};
+    private static final String[] NAMES={"发物品","调资源","改商店","深渊与战场","主线与外传","补给","虚拟训练场"};
 
     public GmOverlayController(Activity activity,java.util.function.Function<String,String> mailbox,Runnable onExitToLaunch,Runnable onTrainingOpened) {
         this.activity=activity;
@@ -52,6 +53,8 @@ public final class GmOverlayController {
             final int index=i;
             tabs[i]=ui.button(NAMES[i],()->showTab(index));
             ui.enabled(tabs[i],false);
+            tabs[i].setPadding(ui.px(5),0,ui.px(5),0);
+            ui.single(tabs[i]);
             ui.add(nav,tabs[i],-2,28); ui.gap(nav,3);
         }
         ui.add(window,nav,-1,37); ui.line(window);
@@ -74,13 +77,14 @@ public final class GmOverlayController {
 
     private void showInitialTab(JSONObject battle) {
         for(TextView tab:tabs) ui.enabled(tab,true);
-        showTab(battle!=null&&battle.optBoolean("active")?5:0,battle);
+        showTab(battle!=null&&battle.optBoolean("active")?6:0,battle);
     }
 
     private void showTab(int index) { showTab(index,null); }
 
     private void showTab(int index,JSONObject battle) {
         if(data==null||active==index) return;
+        if(commands.isPending()){ui.toast("正在同步，请稍后切换");return;}
         hideKeyboard();
         if(active>=0) pages[active].setVisibility(View.GONE);
         if(pages[index]==null) {
@@ -89,15 +93,17 @@ public final class GmOverlayController {
                 case 1: pages[index]=new GmResourceTab(ui,data).view; break;
                 case 2: pages[index]=new GmShopTab(ui,data,artwork).view; break;
                 case 3: pages[index]=new GmBattleTab(ui,data,artwork).view; break;
-                case 4: supply=new GmSupplyTab(ui,data,artwork); pages[index]=supply.view; break;
+                case 4: story=new GmStoryTab(ui,data,artwork); pages[index]=story.view; break;
+                case 5: supply=new GmSupplyTab(ui,data,artwork); pages[index]=supply.view; break;
                 default: lab=new GmLabTab(ui,commands,trainingOpened); pages[index]=lab.view;
             }
             body.addView(pages[index],new FrameLayout.LayoutParams(-1,-1));
         }
         pages[index].setVisibility(View.VISIBLE);
         if(index==1 || index==2 || index==3) data.refresh();
-        if(index==4) supply.refresh();
-        if(index==5) {
+        if(index==4) story.refresh();
+        if(index==5) supply.refresh();
+        if(index==6) {
             if(battle==null) lab.refresh();
             else lab.bindState(battle);
         }

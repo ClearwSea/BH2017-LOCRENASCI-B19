@@ -139,6 +139,8 @@ def build(config, reuse_data=None, resume=False):
         stage('endless-preview', lambda: endless_rewards.preview(work))
         from . import bq_shield
         stage('bq-shield-hit-compat', lambda: bq_shield.apply(work))
+        from . import extra_modes
+        stage('extra-story-levels', lambda: extra_modes.prepare(work, config['client24']))
         stage('resource-packs', lambda: resources.pack(work / 'resources', work / 'embedded'))
         from . import signin_overlay
         stage('signin-recovery', lambda: signin_overlay.apply(work))
@@ -150,6 +152,10 @@ def build(config, reuse_data=None, resume=False):
             from . import x86_target
             report = stage('x86-current', lambda: x86_target.apply(work / 'native/libil2cpp.so', config['zig']))
             receipt['x86_validation'] = report or next(t['result'] for t in receipt['stages'] if t['name']=='x86-current' and t['status']=='success')
+        else:
+            from . import fast_mode
+            stage('arm-fast-mode', lambda: fast_mode.install_arm(work / 'native/libil2cpp.so'))
+        stage('extra-story-modes', lambda: extra_modes.install(work))
         stage('runtime-capabilities', lambda: runtime_data.finish(work / 'runtime', work / 'native/libil2cpp.so',
             work / 'embedded/client-resources.json', work / 'runtime.zip'))
         stage('android-compile', lambda: str(compile_host(config, work, supplemental_root / 'images/launcher/hero-bg.png')[0]))
@@ -187,8 +193,10 @@ def build(config, reuse_data=None, resume=False):
         if x86:
             receipt['verified_x86_sha256'] = x86_target.verify_apk(work / 'candidate.apk', receipt['x86_validation'])
         else:
-            receipt['verified_arm_sha256'] = fuka_compat.verify_apk(work / 'candidate.apk')
+            receipt['verified_arm_sha256'] = fuka_compat.verify_apk(work / 'candidate.apk', expected=fast_mode.ARM)
         receipt['verified_quick_duty_tables'] = quick_duty.verify_apk(work / 'candidate.apk')
+        from . import skill_acceptance
+        stage('verify-skills', lambda: skill_acceptance.verify_build(work))
         receipt.pop('error', None)
         receipt.update(status='success', finished_utc=now(), apk='candidate.apk')
         write_json(work / 'original-build.json', receipt)

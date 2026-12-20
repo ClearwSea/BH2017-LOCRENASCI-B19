@@ -42,6 +42,7 @@ public final class GmProbeProvider implements Application.ActivityLifecycleCallb
     private View.OnLayoutChangeListener rootSizeListener;
     private View panel;
     private GmOverlayController controller;
+    private final SpaceRewardDialog rewards = new SpaceRewardDialog();
     private static final long HANDLE_IDLE_MS = 3000;
     private final Runnable fadeHandle = () -> {
         if (handle != null && handle.isAttachedToWindow())
@@ -252,6 +253,7 @@ public final class GmProbeProvider implements Application.ActivityLifecycleCallb
 
     @Override public void onActivityResumed(Activity activity) {
         if (GAME.equals(activity.getClass().getName())) StartupArchitecture.resumed(activity);
+        if (GAME.equals(activity.getClass().getName())) rewards.resume(activity);
         if (!GAME.equals(activity.getClass().getName())) return;
         if (!enabled(activity)) {
             Log.i(TAG, "DISABLED");
@@ -262,6 +264,7 @@ public final class GmProbeProvider implements Application.ActivityLifecycleCallb
     }
 
     @Override public void onActivityPaused(Activity activity) {
+        rewards.pause(activity);
         if (activity != game) return;
         collapse(false, "pause");
         if (rootSizeListener != null) content(activity).removeOnLayoutChangeListener(rootSizeListener);

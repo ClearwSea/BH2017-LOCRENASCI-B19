@@ -15,7 +15,7 @@ LIBRARY = os.environ.get('BH19_X86_EQUIP_TEST_LIBRARY')
 
 @unittest.skipUnless(Uc and LIBRARY, 'requires Unicorn and BH19_X86_EQUIP_TEST_LIBRARY')
 class OrdinaryShieldMachineTests(unittest.TestCase):
-    def execute(self, marker=True, monster=True, state=None, null_actor=False, delta=0):
+    def execute(self, marker=True, monster=True, state=None, null_actor=False, delta=0, second=False):
         data = Path(LIBRARY).read_bytes()
         phoff, = struct.unpack_from('<I', data, 28)
         count, = struct.unpack_from('<H', data, 44)
@@ -32,7 +32,7 @@ class OrdinaryShieldMachineTests(unittest.TestCase):
             u.mem_write(addr, struct.pack('<I', value))
         for addr, value in ((stack, 0x400b000), (stack + 8, param), (stack + 20, 0 if null_actor else actor),
                             (param + 8, string), (string + 8, 27 if marker else 0),
-                            (actor + 44, manager), (manager + 16, lst), (lst + 8, array),
+                            (actor + 44, manager), (manager + (20 if second else 16), lst), (lst + 8, array),
                             (lst + 12, int(state is not None)), (array + 12, 1), (array + 16, ability),
                             (ability + 8, mixins), (mixins + 12, 1), (mixins + 16, mixin),
                             (mixin + 8, actor), (mixin + 92, state or 0)):
@@ -68,8 +68,9 @@ class OrdinaryShieldMachineTests(unittest.TestCase):
     def test_predicate(self):
         for delta in (0, 0x10000000):
             for state, expected in ((None, 1), (0, 0), (1, 1), (2, 1), (3, 0)):
-                with self.subTest(delta=delta, state=state):
-                    self.assertEqual(self.execute(state=state, delta=delta), expected)
+                for second in (False, True):
+                    with self.subTest(delta=delta, state=state, second=second):
+                        self.assertEqual(self.execute(state=state, delta=delta, second=second), expected)
             self.assertEqual(self.execute(monster=False, delta=delta), 0)
             self.assertEqual(self.execute(null_actor=True, delta=delta), 0)
             self.execute(marker=False, delta=delta)

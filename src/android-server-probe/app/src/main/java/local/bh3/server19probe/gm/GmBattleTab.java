@@ -303,7 +303,8 @@ final class GmBattleTab {
         if(!settings.has("effective_begin")) return;
         data.commands.send(GmCommands.command("gameplay","option",option,"value",value,
                 "effective_begin",settings.optLong("effective_begin")),
-            reply->applied(reply,"abyss_mode".equals(option)?"已保存深渊互动模式":"temperature".equals(option)?"已应用深渊温度设置":"已设置下周记忆战场阵容"));
+            reply->applied(reply,("exploration_days".equals(option)||"trial_weeks".equals(option))
+                ?"已保存，重新进入外传查看":"abyss_mode".equals(option)?"已保存深渊互动模式":"temperature".equals(option)?"已应用深渊温度设置":"已设置下周记忆战场阵容"));
     }
 
     private void applied(JSONObject reply,String message) {

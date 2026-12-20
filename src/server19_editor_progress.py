@@ -47,6 +47,8 @@ def catalog_from_configured_runtime():
             chapter = extra_chapters[identity]
             row['editor_chapter_id'] = chapter['chapterId']
             row['editor_min_level'] = chapter['minPlayerLevel']
+            if row.get('unlockStarNum') and hasattr(extra, 'spaces') and identity in extra.spaces.EX_STARS:
+                row['editor_star_scope'] = list(extra.spaces.EX_STARS[identity])
         else:
             row['editor_chapter_id'] = row['chapterId']
         name = row.get('name')
@@ -137,7 +139,7 @@ def _wins(account):
     return wins
 
 
-def _count_stars(account, saved, configs, chapter, difficulty):
+def _count_stars(account, saved, configs, chapter, difficulty, scope=None):
     wins = _wins(account)
     edited = account.get('stage_editor_stars', {})
     if not isinstance(edited, dict):
@@ -145,7 +147,7 @@ def _count_stars(account, saved, configs, chapter, difficulty):
     total = 0
     for identity, row in saved.items():
         cfg = configs.get(identity)
-        if not cfg or (cfg['chapterId'], cfg['difficulty']) != (chapter, difficulty):
+        if not cfg or (scope is not None and identity not in scope) or (cfg['chapterId'], cfg['difficulty']) != (chapter, difficulty):
             continue
         stars = row.get('challenge_index_list', [])
         if not isinstance(stars, list) or any(type(i) is not int or not 0 <= i < len(cfg['challengeList']) for i in stars):
@@ -274,8 +276,13 @@ def _unlock(account, catalog, identity):
                     _integer(prerequisite, '前置关卡 ID', 1)
                     prepare(prerequisite, True)
             need = cfg['unlockStarNum']
-            for candidate in order[:order.index(stage_id)]:
-                if _count_stars(account, saved, configs, cfg['chapterId'], cfg['difficulty']) >= need:
+            scope = cfg.get('editor_star_scope')
+            def stars():
+                return _count_stars(account, saved, configs, cfg['chapterId'], cfg['difficulty'], scope)
+            for candidate in order[:order.index(stage_id)] if need else ():
+                if scope is not None and candidate not in scope:
+                    continue
+                if stars() >= need:
                     break
                 source = configs[candidate]
                 if (candidate in visiting or (source['chapterId'], source['difficulty']) !=
@@ -283,12 +290,12 @@ def _unlock(account, catalog, identity):
                     continue
                 # Candidate eligibility is checked recursively, exactly as for the target.
                 prepare(candidate, True)
-                have = _count_stars(account, saved, configs, cfg['chapterId'], cfg['difficulty'])
+                have = stars()
                 missing = max(0, need - have)
                 available = [i for i in range(len(source['challengeList']))
                              if i not in saved[candidate].get('challenge_index_list', [])]
                 _set_stars(account, saved, source, candidate, available[:missing])
-            if _count_stars(account, saved, configs, cfg['chapterId'], cfg['difficulty']) < need:
+            if need and stars() < need:
                 raise ValueError('当前目录不能安全满足该关卡的星级前置条件')
             if complete:
                 row = saved.get(stage_id)

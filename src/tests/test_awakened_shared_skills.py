@@ -9,12 +9,21 @@ import unittest
 from unittest.mock import patch
 
 
-@unittest.skipUnless(os.environ.get('BH3_TEST_RUNTIME'), 'requires generated ARM runtime')
+@unittest.skipUnless(os.environ.get('BH3_TEST_RUNTIME'), 'requires generated runtime and matching native library')
 class AwakenedSharedSkillTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        sys.path.insert(0, os.environ['BH3_TEST_RUNTIME'])
+        # Other tests can import pre-overlay source modules during discovery.
+        # Bind the whole server to one package and restore the prior imports.
+        runtime = Path(os.environ['BH3_TEST_RUNTIME']).resolve()
+        cls.enterClassContext(patch.object(sys, 'path', [str(runtime), *sys.path]))
+        cls.enterClassContext(patch.dict(sys.modules))
+        for name in tuple(sys.modules):
+            if name == 'server19' or name.startswith('server19_'):
+                del sys.modules[name]
         import server19_portable as portable
+        if Path(portable.__file__).resolve().parent != runtime:
+            raise RuntimeError('Expected the server from BH3_TEST_RUNTIME')
         cls.tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
         portable.configure(cls.tmp.name)
@@ -47,6 +56,42 @@ class AwakenedSharedSkillTests(unittest.TestCase):
         self.assertEqual(self.upgrade(201, 53, 514)['retcode'], 0)
         self.assertEqual((self.level(201, 53, 514), self.level(211, 176, 1714)), (2, 2))
         self.assertEqual(self.account['main']['skill_point'], 39)
+
+    def test_combo_upgrade_requires_matching_native(self):
+        before = deepcopy(self.account)
+        with patch.dict(os.environ, {'BH3_PACKAGED_NATIVE_LIBRARY': ''}):
+            with self.assertRaises(self.skills._Rejected):
+                self.upgrade(203, 76, 713)
+        self.assertEqual(self.account['main'], before['main'])
+        self.assertEqual(self.level(203, 76, 713), 0)
+        self.assertEqual(self.level(213, 256, 2502), 0)
+
+    def test_ordinary_shield_skills_purchase_and_cost(self):
+        for avatar, parent, sub, coins, points in (
+            (401, 131, 1301, 990, 8), (502, 201, 2015, 6200, 4),
+        ):
+            with self.subTest(sub=sub):
+                self.account['avatar_list'].append(
+                    dict(avatar_id=avatar, star=5, level=80, skill_list=[]))
+                before = deepcopy(self.account['main'])
+                self.assertEqual(self.upgrade(avatar, parent, sub)['retcode'], 0)
+                self.assertEqual(self.level(avatar, parent, sub), 1)
+                self.assertEqual(before['scoin'] - self.account['main']['scoin'], coins)
+                self.assertEqual(before['skill_point'] - self.account['main']['skill_point'], points)
+                self.assertEqual(self.upgrade(avatar, parent, sub)['retcode'], 0)
+                self.assertEqual(self.level(avatar, parent, sub), 2)
+
+    def test_shield_cap_does_not_authorize_ordinary_shield_skills(self):
+        import server19_build_capabilities as caps
+        ready = dict(caps.manifest(), resource_capabilities=['avatar_combo_resist_v1'])
+        with patch.object(caps, 'manifest', return_value=ready):
+            for avatar, parent, sub in ((401, 131, 1301), (502, 201, 2015)):
+                self.account['avatar_list'].append(
+                    dict(avatar_id=avatar, star=5, level=80, skill_list=[]))
+                before = deepcopy(self.account)
+                with self.assertRaises(self.skills._Rejected):
+                    self.upgrade(avatar, parent, sub)
+                self.assertEqual(self.account, before)
 
     def test_reported_mei_pair_and_legacy_progress(self):
         self.assertEqual(self.upgrade(203, 76, 714)['retcode'], 0)

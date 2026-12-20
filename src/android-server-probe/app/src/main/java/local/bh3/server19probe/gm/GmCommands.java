@@ -64,5 +64,7 @@ final class GmCommands {
         });
     }
 
+    boolean isPending() { return pending; }
+
     void close() { closed = true; }
 }

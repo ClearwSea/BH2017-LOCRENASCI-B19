@@ -230,7 +230,7 @@ UPDATE_CONTENT_V042 = (
 
 
 UPDATE_CONTENT_V045 = (
-    '<color=#FF4040FF>当前版本为V0.4.5</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '<color=#FF4040FF>该公告面向V0.4.5</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\xa0<color=#FF4040FF>新增</color>记忆战场<b>模拟挑战</b>，可选择第1至第5阶，反复挑战本周的三位首领。\n'
@@ -250,6 +250,39 @@ UPDATE_CONTENT_V045 = (
     '\n'
     '<color=#00C3FFFF>问题反馈</color>\n'
     '如遇异常，请提交issue，并尽可能提供游戏包版本、手机型号、操作步骤、使用角色及报错截图。涉及存档的问题，请同时保留出错时的存档，方便复现与排查，感谢。\n'
+    '\n'
+    '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
+    '鸣谢 Hssssssssi，以及各位AI。'
+)
+
+
+UPDATE_CONTENT_V050 = (
+    '<color=#FF4040FF>当前版本为V0.5.0</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '\n'
+    '<color=#00C3FFFF>本次修复与改进</color>\n'
+    '1.\xa0<color=#FF4040FF>开放</color><b>卡莲幻想VII</b>空间挑战，普通、困难、噩梦共48关。首次选择难度后，将直接定位到思维空间。\n'
+    '2.\xa0<color=#FF4040FF>新增</color><b>空间挑战奖励</b>弹窗。通关奖励和空间同步奖励自动发放，返回地图即可查看明细。\n'
+    '3.\xa0<color=#FF4040FF>开放</color>轩辕篇、蚩尤篇的困难及噩梦关卡，永世回忆篇的困难及EX关卡，补齐相关成就和奖励。\n'
+    '4.\xa0<color=#FF4040FF>新增</color>轩辕之秘隐藏关卡，开放轩辕刺杀、蚩尤秘境的每日探索及蚩尤篇每周轮换的记忆幻境。\n'
+    '5.\xa0<color=#FF4040FF>修复</color>部分外传关卡解锁、挑战次数刷新及购买次数异常的问题。\n'
+    '6.\xa0<color=#FF4040FF>修复</color>轩辕篇、蚩尤篇开启<b>狂暴模式</b>后不生效的问题。开启后每次成功出击消耗1枚狂暴芯片。\n'
+    '7.\xa0<color=#FF4040FF>新增</color>GM面板<b>「主线与外传」</b>。可点选封面调整章节进度、切换樱色轮回任务、重置卡莲挑战或指定外传轮换。\n'
+    '8.\xa0<color=#FF4040FF>修复</color>部分物品达到持有上限时，重复通关可能无法正常结算的问题。\n'
+    '9.\xa0<color=#FF4040FF>修复</color>女武神·强袭「连段保持」、真炎幸魂「梦稽古」共享技能在部分后续版本中再次无法学习及升级的问题。\n'
+    '10.\xa0<color=#FF4040FF>修复</color>凯旋「爆发斩击」、紫苑「真身击破」无法加点，以及存档编辑器「技能一键满级」遗漏部分技能的问题。\n'
+    '\n'
+    '<color=#00C3FFFF>温馨提示</color>\n'
+    '按北京时间，探索关卡于<color=#00C3FFFF>每日04:00</color>轮换，记忆幻境和卡莲空间挑战于<color=#00C3FFFF>每周一04:00</color>更新。\n'
+    '\n'
+    '卡莲空间挑战通关后会锁定出战角色和装备。本周首次获得周奖励后，<color=#FF4040FF>奖励难度将锁定至下周</color>。通过GM重置挑战可解除队伍锁定，已领周奖励不会重复发放。\n'
+    '\n'
+    '外传轮换已移至<color=#00C3FFFF>「GM面板→主线与外传→挑战与轮换」</color>。请在舰桥调整，修改后重新进入对应玩法。\n'
+    '\n'
+    '<color=#00C3FFFF>更新提示</color>\n'
+    '请使用V1.1.1及以上版本打包器，导入B19-V0.5.0构建主包，选择V0.3.3配套补充资源包重新构建APK。覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
+    '\n'
+    '<color=#00C3FFFF>问题反馈</color>\n'
+    '如遇异常，请提交issue，并尽可能提供启动页完整版本号、手机型号或模拟器版本、关卡名称、难度、操作步骤及报错截图。涉及存档的问题，请同时保留出错时的存档，方便复现与排查，感谢。\n'
     '\n'
     '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
     '鸣谢 Hssssssssi，以及各位AI。'
@@ -401,6 +434,12 @@ def response(name, account, values=None, *, account_path=None):
         title_button="更新公告V0.4.5", title="", event_date_str="", content=UPDATE_CONTENT_V045,
         banner_path="Server19/Announcement/Update", mark=0,
         begin_time=1767225600, end_time=2145916800, update_time=1797321600,
+    ) for show_type in (0, 1)]
+    announcements += [dict(
+        id=201921 + show_type, type=show_type, weight=114,
+        title_button="更新公告V0.5.0", title="", event_date_str="", content=UPDATE_CONTENT_V050,
+        banner_path="Server19/Announcement/Update", mark=0,
+        begin_time=1767225600, end_time=2145916800, update_time=1797696000,
     ) for show_type in (0, 1)]
     bulletins = announcements + [banner_standard, banner_ziyuan]
     whole = int((values or {}).get("type", 1)) in (0, 1)

@@ -97,7 +97,7 @@ class ConsumptionTests(unittest.TestCase):
                                  [dict(id=item, level=0, num=1) for item in dresses + materials])
                 self.assertTrue(set(dresses) <= set(self.account['has_got_item_id_list']))
                 self.assertEqual({row['id']: row['num'] for row in self.account['material_list']},
-                                 {box: 0, **dict.fromkeys(materials, 1)})
+                                 dict.fromkeys(materials, 1))
                 self.assertEqual(self.run_request('UseMaterialReq', dict(material_id=box))['retcode'], 2)
 
     def test_crystal_boxes_credit_wallet_and_exhaust_inventory(self):
@@ -112,8 +112,8 @@ class ConsumptionTests(unittest.TestCase):
                 expected += reward
                 saved = json.loads(self.path.read_bytes())
                 self.assertEqual(saved['main']['hcoin'], expected)
-                self.assertEqual(next(m['num'] for m in saved['material_list'] if m['id'] == item),
-                                 remaining)
+                self.assertEqual([m['num'] for m in saved['material_list'] if m['id'] == item],
+                                 [remaining] if remaining else [])
             before = deepcopy(self.account)
             self.assertEqual(self.run_request('UseMaterialReq', dict(material_id=item))['retcode'], 2)
             self.assertEqual(self.account, before)
@@ -159,7 +159,9 @@ class ConsumptionTests(unittest.TestCase):
             rng.assert_called_once_with(100)
             expected, avatar = (10212, 212) if draw < 50 else (10304, 304)
             self.assertEqual(result['drop_item_list'], [dict(item_id=expected, level=0, num=1, rarity=4)])
-            self.assertEqual(self.account['material_list'], [dict(id=8403, num=0)])
+            self.assertEqual(self.account['material_list'], [])
+            packets = dict(self.e.notification_snapshot(self.account, 'UseMaterialReq'))
+            self.assertEqual(packets['GetEquipmentDataRsp']['material_list'], [dict(id=8403, num=0)])
             owned = next(a for a in self.account['avatar_list'] if a['avatar_id'] == avatar)
             self.assertEqual(owned['fragment'], 1)
             self.assertEqual(owned['star'], 0)
