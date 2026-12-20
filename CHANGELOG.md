@@ -1,6 +1,14 @@
 > 更新日志由Agent自动生成
 > 打包器并未同整包进行完善验收，如有BUG请提交反馈
 
+## B19-V0.5.0 · 2026-12-20
+
+- 开放卡莲幻想 VII 空间挑战的 48 个关卡，返回地图可查看奖励明细。补齐外传难度、隐藏关卡、每日探索和每周轮换，修复狂暴模式不生效的问题。
+- GM 面板新增「主线与外传」，可按封面选章、调整进度和管理挑战与轮换。修复持有量达到上限时的结算异常、部分角色技能无法升级和存档编辑器「技能一键满级」漏项。
+- All 48 Kallen Fantasy VII Space Challenge stages are available. Reward details appear on return to the map. Added missing Extra Story difficulties, hidden stages, daily exploration and weekly rotations, and fixed Frenzy Mode.
+- The GM panel now offers chapter covers and controls for story progress, challenges and rotations. Fixed settlement at inventory limits, blocked skill upgrades and missing entries in the save editor’s Max All Skills action.
+- 打包器 / Builder V1.1.1+ · 补充包 / Supplements V0.3.3 · [Release](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/tag/v0.5.0)
+
 ## B19-V0.4.5 · 2026-12-15
 
 - 记忆战场新增第 1 至第 5 阶模拟挑战，练习不消耗正式次数，不锁定角色及装备，不计排名，不发奖励。
