@@ -17,8 +17,9 @@
     <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest">📥 Download Main Package</a> ·
     <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest">🧱 Download Universal Base</a> ·
     <a href="#-choose-how-to-use-it">🚀 Quick Start</a> ·
-    <a href="#-windows-builder-first-use-and-updates">🧱 Windows Builder</a> ·
-    <a href="#-source-map-tested-devices--references">📖 Docs &amp; Source</a> ·
+    <a href="#-windows-builder-first-use-and-updates">🛠️ Build Instructions</a> ·
+    <a href="#tested-devices">📱 Will It Run on My Device?</a> ·
+    <a href="#source">📖 Docs &amp; Source</a> ·
     <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/blob/main/docs/agent-guide.en.md">🤖 Agent Guide</a> ·
     <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19">⭐ Star on GitHub</a>
   </p>
@@ -114,7 +115,41 @@ Users supply the client and 7.x resources themselves. [Build and inputs](docs/bu
 
 **Generate and run**: The graphical builder outputs `B19-A32.apk` or `B19-X86.apk` (experimental) and a `client-videos.zip` from the same run (command-line output paths are in the [build notes](docs/build.md)). Install the generated APK, select the video pack from the same build on the startup screen, and import a compatible save or create one with the built-in editor before starting the game. When using the graphical builder, leaving the key path empty generates a local key and reuses it (see [signing notes](docs/desktop-builder.md#签名)). The game and the Python runtime use **ARM32 / X86**; device requirements are in [Android compatibility notes](docs/android-compatibility.md).
 
-## 📚 Source Map, Tested Devices & References
+<a id="tested-devices"></a>
+
+## 📱 Will It Run on My Device?
+
+### Phone or emulator?
+
+Choose **A32** for phones that run 32-bit ARM apps. Choose **X86** (experimental) for emulators that run 32-bit x86 apps.
+
+### Tested Android phones
+
+| Phone | OS | Processor | RAM | Target |
+| --- | --- | --- | --- | --- |
+| Sony SOV36 | Android 8.1 / Android 9 | Snapdragon 835 | 4 GB | A32 |
+| Razer Phone 1 | Android 9 | Snapdragon 835 | 8 GB | A32 |
+| Razer Phone 2 | Android 9 | Snapdragon 845 | 8 GB | A32 |
+| OPPO PDRM00 | Android 12 | Snapdragon 865 | 8 GB | A32 |
+| OnePlus PJZ110 | Android 15 | Snapdragon 8 Elite | 16 GB | A32 / Tango |
+
+Sony and both Razer phones ran near-stock vendor software. OnePlus used built-in Tango translation on `PJZ110_15.0.0.860(CN01)`.
+
+### Tested emulators
+
+| Emulator | OS | Target | Coverage |
+| --- | --- | --- | --- |
+| LDPlayer 9 | Android 9 | X86 | LDPlayer 9 tested. [Release notes](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/tag/v0.4.0) target 9.5.39.0 |
+
+The following devices were actually tested by the maintainer and are listed for reference; devices not listed here are not guaranteed to behave the same.
+
+### What if my device isn’t listed?
+
+Check whether your system can install Android APKs and run 32-bit ARM apps natively or through translation. The brand or a 64-bit label alone cannot tell you. On a 64-bit-only system without working translation, try a listed emulator.
+
+<a id="source"></a>
+
+## 📚 Documentation and Source
 
 <details>
 <summary>🧭 Source Map & Repository Layout (Click to expand)</summary>
@@ -130,21 +165,6 @@ Users supply the client and 7.x resources themselves. [Build and inputs](docs/bu
 | [`docs/`](docs/README.md), `src/tests/` | Usage and development documents, and isolated check code |
 
 Further reading: [Feature scope](docs/status.md) · [Source and development entry](docs/roadmap.md) · [Data and rule sources](docs/data-sources.md)
-
-</details>
-
-<details>
-<summary>📱 Tested Devices (5 devices tested by maintainer)</summary>
-
-The following devices were actually tested by the maintainer and are listed for reference; devices not listed here are not guaranteed to behave the same.
-
-| Device | OS | SoC | RAM |
-| --- | --- | --- | --- |
-| SONY SOV36 | Android 8.1 / Android 9 (official near-stock) | Snapdragon 835 | 4 GB |
-| Razer Phone 1 | Android 9 (official near-stock) | Snapdragon 835 | 8 GB |
-| Razer Phone 2 | Android 9 (official near-stock) | Snapdragon 845 | 8 GB |
-| OPPO PDRM00 | Android 12 | Snapdragon 865 | 8 GB |
-| OnePlus PJZ110 | Android 15 (`PJZ110_15.0.0.860(CN01)`, system built-in Tango translation layer) | Snapdragon 8 Elite | 16 GB |
 
 </details>
 

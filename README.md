@@ -17,8 +17,9 @@
     <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/latest">📥 下载构建主包</a> ·
     <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest">🧱 下载通用底座</a> ·
     <a href="#-选择使用方式">🚀 快速上手</a> ·
-    <a href="#-windows-构建器首次使用与更新">🧱 Windows 构建器</a> ·
-    <a href="#-详细参考源码导航与实测列表">📖 文档与源码</a> ·
+    <a href="#-windows-构建器首次使用与更新">🛠️ 构建说明</a> ·
+    <a href="#tested-devices">📱 什么设备能玩？</a> ·
+    <a href="#source">📖 文档与源码</a> ·
     <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder/blob/main/docs/agent-guide.md">🤖 Agent 协作</a> ·
     <a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19">⭐ 点亮小星星</a>
   </p>
@@ -125,7 +126,41 @@
 
 **应用生成与运行**：图形构建器输出 `B19-A32.apk` 或 `B19-X86.apk`（实验性） 和同次生成的 `client-videos.zip`（命令行的输出路径见 [构建说明](docs/build.md)）。安装生成的 APK，在启动页选择同次构建的视频包，并导入兼容存档或使用内置编辑器创建存档，再启动游戏。使用图形构建器时，密钥路径留空会自动生成并复用本机密钥（填写及备份方式见 [签名说明](docs/desktop-builder.md#签名)）。游戏和 Python 运行时使用 **ARM32 / X86**，设备要求见 [Android 兼容说明](docs/android-compatibility.md)。
 
-## 📚 详细参考、源码导航与实测列表
+<a id="tested-devices"></a>
+
+## 📱 什么设备能玩？
+
+### 手机还是模拟器？
+
+手机能运行 32 位 ARM 应用就选 **A32**。模拟器支持 32 位 x86 应用就选 **X86**（实验性）。
+
+### 已实测的安卓手机
+
+| 手机 | 系统 | 处理器 | 内存 | 运行方式 |
+| --- | --- | --- | --- | --- |
+| Sony SOV36 | Android 8.1 / Android 9 | Snapdragon 835 | 4 GB | A32 |
+| Razer Phone 1 | Android 9 | Snapdragon 835 | 8 GB | A32 |
+| Razer Phone 2 | Android 9 | Snapdragon 845 | 8 GB | A32 |
+| OPPO PDRM00 | Android 12 | Snapdragon 865 | 8 GB | A32 |
+| OnePlus PJZ110 | Android 15 | Snapdragon 8 Elite | 16 GB | A32 / Tango |
+
+Sony 和两款 Razer 使用官方类原生系统。OnePlus 使用系统自带的 Tango 转译层，系统版本为 `PJZ110_15.0.0.860(CN01)`。
+
+### 已实测的模拟器
+
+| 模拟器 | 系统 | 构建目标 | 测试范围 |
+| --- | --- | --- | --- |
+| 雷电模拟器 9 | Android 9 | X86 | 雷电 9 已实测，[发布说明](https://github.com/ClearwSea/BH2017-LOCRENASCI-B19/releases/tag/v0.4.0)指定目标版本 9.5.39.0 |
+
+以下设备由维护者实际运行测试，供参考；未列出的设备不保证相同表现。
+
+### 我的设备不在列表里怎么办？
+
+先确认系统能安装 Android APK，并支持 32 位 ARM 应用或具备可用的转译层。仅凭品牌或“64 位”无法判断。纯 64 位系统如果没有可用的转译层，建议选上表中的模拟器。
+
+<a id="source"></a>
+
+## 📚 文档与源码
 
 <details>
 <summary>🧭 源码目录导航（点击展开）</summary>
@@ -141,21 +176,6 @@
 | [`docs/`](docs/README.md)、`src/tests/` | 使用与开发文档、隔离检查代码 |
 
 延伸阅读：[功能范围](docs/status.md) · [源码与开发入口](docs/roadmap.md) · [数据与规则来源](docs/data-sources.md)
-
-</details>
-
-<details>
-<summary>📱 已实测设备列表（5 款实测参考，点击展开）</summary>
-
-以下设备由维护者实际运行测试，供参考；未列出的设备不保证相同表现。
-
-| 设备 | 系统环境 | SoC | RAM |
-| --- | --- | --- | --- |
-| SONY SOV36 | Android 8.1 / Android 9（官方类原生） | Snapdragon 835 | 4 GB |
-| Razer Phone 1 | Android 9（官方类原生） | Snapdragon 835 | 8 GB |
-| Razer Phone 2 | Android 9（官方类原生） | Snapdragon 845 | 8 GB |
-| OPPO PDRM00 | Android 12 | Snapdragon 865 | 8 GB |
-| OnePlus PJZ110 | Android 15（`PJZ110_15.0.0.860(CN01)`，系统自带 Tango 转译层） | Snapdragon 8 Elite | 16 GB |
 
 </details>
 
