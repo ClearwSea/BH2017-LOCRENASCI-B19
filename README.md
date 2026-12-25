@@ -39,10 +39,10 @@
     <th align="center">2019</th>
   </tr>
     <tr>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2016-LOCRENASCI-B10">BH2016-V10</a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B16">BH2017-V16</a><br><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19"><b>BH2017-V19</b></a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B24">BH2018-V24</a><br><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B25">BH2018-V25</a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B29">BH2019-V29</a><br><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B33">BH2019-V33</a></td>
+      <td align="center">BH2016-V10</td>
+      <td align="center">BH2017-V16<br><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19"><b>BH2017-V19</b></a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B24">BH2018-V24</a><br>BH2018-V25</td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B29">BH2019-V29</a><br>BH2019-V33</td>
     </tr>
 </table>
 </div>
@@ -62,10 +62,10 @@
 
 ## ✨ 核心能力
 
-- **Python 本地服务端**：自研本地协议处理、业务逻辑、缓存与本地数据控制（`src/server19.py` 及业务模块）。
+- **Python 本地服务端**：自研本地协议处理、业务逻辑、缓存、外围玩法与本地数据控制（`src/server19.py` 及业务模块；具体开放内容见 [更新日志](CHANGELOG.md) 与最新 Release）。
 - **跨版本表单与资源适配**：基于 2.4 参考客户端恢复表单并转换至 1.9 结构，将 7.x PC 端语音与视频转换为手机端可用格式。
-- **Android 启动页与内置工具**：提供启动界面、ARM32 / X86 Python 承载层、内置存档编辑与模板生成、存档备份/导出、正常 1× / 辅助 20× 伤害选择、本地活动/深渊设置，以及游戏内 GM 调试菜单（商店、补给轮换与训练场）。
-- **双模式构建器**：支持 Windows 图形界面（`launch_gui.py` / `构建器.exe`）与命令行（`python -m packager`），依次完成表单恢复、项目规则应用、兼容补丁、资源转换与 APK 组装。
+- **Android 启动页与内置工具**：提供启动界面、ARM32 / X86 Python 承载层、内置存档编辑与模板生成、存档备份/导出、正常 1× / 辅助 20× 伤害选择、本地活动/深渊设置，以及游戏内 GM 调试菜单（商店、补给轮换、训练场、主线与外传、Boss Rush 与可选聊天 AI）。
+- **预编译宿主与双模式构建器**：`B19-V0.5.2` 起主包内置 `armeabi-v7a` / `x86` **预编译宿主**（`host_mode: prebuilt`），玩家端免 Gradle、免 wheelhouse、免 pip，仅执行资源打包与签名，同时保留源码编译回退入口；支持 Windows 图形界面（`launch_gui.py` / `构建器.exe`）与命令行（`python -m packager`）。
 - **基础包 + 主包分离更新**：基础包保存离线工具链与导入入口，工具链未变更时后续只需导入新版主包 ZIP，支持文件完整性与兼容性检查及「恢复上一版」。
 
 ## ⚠️ 重要说明与前提边界
@@ -102,11 +102,11 @@
 | 文件 | 用途 | 更新方式 |
 | --- | --- | --- |
 | [`BH-LOCRENASCI-Builder-Base-Windows-x64.zip`](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest)（已迁移至通用底座总仓） | **基础包**：导入入口、Python、Android 工具链、音视频工具及配套第三方资料 | 首次下载；工具链或基础入口变化时按 Release 更新 |
-| `B19-Builder-Main-v<版本>.zip` | **主包**：当前版本完整项目程序、构建界面、服务端、规则和补丁源码 | 下载所需版本并通过基础包导入，可跨主包版本更新 |
+| `B19-Builder-Main-v<版本>.zip` | **主包**：当前版本完整项目程序、构建界面、服务端、规则、补丁源码及预编译双端宿主包（`prebuilt` 模式） | 下载所需版本并通过基础包导入，可跨主包版本更新 |
 | `BH2017-LOCRENASCI-B19-Supplements-v<版本>.zip` | **补充资源**：构建前使用的补充图片、旧 CG 及兼容/二进制叠加补丁 | 按 Release 指定版本选择；当主包更新叠加补丁时需同步更换对应版本的补充包（格式见 [补充资源格式](assets/README.md)） |
 | `client-videos.zip` | **手机视频包**：构建后生成 | 与生成的 APK 配套，在手机启动页选择 |
 
-- **首次使用**：将基础包解压到 C 盘较短的路径（如 `C:\BH3Builder`，路径过深可能导致 Android 工具无法启动）→ 运行 `构建器.exe` → 点击「导入构建主包」选择主包 ZIP（无需手动覆盖程序目录）→ 点击「打开构建界面」→ 选择输入材料并构建。
+- **首次使用**：将基础包解压到常规目录即可（`B19-V0.5.2` 起为预编译宿主，无需短路径或本地 Gradle 环境；若使用旧版 `V0.5.0` 等源码编译主包，请解压到纯英文短路径如 `C:\B\构建器.exe`）→ 运行 `构建器.exe` → 点击「导入构建主包」选择主包 ZIP（无需手动覆盖程序目录）→ 点击「打开构建界面」→ 选择输入材料并构建。
 - **后续更新与回退**：保留基础包，导入新版主包。构建器会检查文件完整性和工具链兼容性；提示不匹配时，按该版 Release 更新基础包。可通过「恢复上一版」切回前一主包。签名密钥、路径设置和日志保存在 `user-data/`，主包切换保留这些数据。
 - **从旧版整包迁移**：先准备新基础包，保留原 `user-data/`，将其复制到新基础包根目录，核对工具和输出路径后导入主包。尤其要保留 `user-data/keys` 中的原签名密钥。
 
@@ -171,7 +171,7 @@ Sony 和两款 Razer 使用官方类原生系统。OnePlus 使用系统自带的
 | `src/rules/`、`src/profiles/` 与项目配置 | 业务规则、字段映射、输入参考与版本适配 |
 | `src/` 中的生成模块、`src/scripts/`、`src/tools/` | 表单恢复、客户端补丁、资源转换和组装工具 |
 | `src/android-server-probe/` | Android 启动界面、Python 承载层与存档管理 |
-| [`src/packager/`](src/packager/README.md) | 命令行、GUI 与构建阶段调度（根目录 `launch_gui.py` 为图形构建器入口） |
+| [`src/packager/`](src/packager/README.md) | 命令行、GUI、构建阶段调度、叠加层（`social_armada_overlay.py` / `social_armada_assets/`）与预编译宿主（`prebuilt_host.py` / `prebuilt/`）；根目录 `launch_gui.py` 为图形构建器入口 |
 | `configs/` | 构建配置示例 |
 | [`docs/`](docs/README.md)、`src/tests/` | 使用与开发文档、隔离检查代码 |
 

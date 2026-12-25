@@ -16,9 +16,9 @@ python -B -m packager build --target apk --config configs/packager-original.exam
 
 `resources7x` 指向包含 `Audio/` 与 `Video/` 的PC Windows版StreamingAssets目录；语音使用 `Audio/GeneratedSoundBanks/Windows/`。`src/profiles/android-launcher-20261102.json`列出参考输入。整个APK的参考哈希或大小不同仍可尝试构建；原生库、类型及资源结构按对应版本配置处理。
 
-构建共 21 个阶段，依次完成补充资源校验与加载、协议与 251 表恢复、原生差分补丁、服务端运行数据与客户端基础资源提取、7.x 语音/视频转换、V0.2.1/V0.3.0 兼容数据与原生/Unity/音频叠加、运行包配置、Android 编译、公告布局与商店图鉴资源修补、APK 组装、对齐、签名与签名校验。原生补丁检查原库指纹及指令前像，输出需匹配该补丁配置。
+桌面构建器 `STAGES` 共定义 **49** 项（A32 实际执行 **47** 个阶段，X86 实际执行 **44** 个阶段），依次完成补充资源校验与加载、协议与 251 表恢复、原生差分/X86 补丁、服务端运行数据与客户端基础资源提取、7.x 语音/视频转换、V0.2.1/V0.3.0 兼容叠加层、圣痕与外传修复、`social-armada-resources` / `social-armada-overlay`、运行时能力校验、预编译宿主组装（无预编译包时回退 `compile_host`）、公告布局与商店图鉴资源修补、APK 组装、对齐、签名、签名校验及 `verify-skills`。原生补丁检查原库指纹及指令前像，输出需匹配该补丁配置。
 
-输出位于配置的 `work_dir`：
+命令行单目标输出位于配置的 `work_dir`：
 
 ```text
 candidate.apk                    游戏与Python服务端的单APK
@@ -26,6 +26,8 @@ embedded/client-videos.zip        首次运行选择的配套外置包
 original-build.json              构建阶段与实际补充输入
 logs/                           编译及转换日志
 ```
+
+桌面构建器（`packager.desktop_worker`）最终输出位于任务目录：`B19-A32.apk`、`B19-X86.apk`、共用 `client-videos.zip` 及 `build-result.json`。
 
 `supplements`指定外部补充资源ZIP或目录，其中`images/`包含补给图、公告、舰桥横幅和图标，`videos/`包含缺失旧CG。格式与来源见[补充资源说明](../../assets/README.md)。
 
@@ -43,17 +45,17 @@ logs/                           编译及转换日志
 
 ## 构建环境
 
-- Python 3.11或更新版本，以及 `src/requirements-build.txt` 中的依赖。
-- JDK17、Android SDK35/build-tools35.0.0、Gradle8.9、Chaquopy17.2.0。
-- Zig ARM32交叉工具链。
-- 支持CRI USM和HCA的FFmpeg；当前配置使用9.0.2。
-- vgmstream命令行解码器，将7.x语音转换为旧Wwise可用的PCM。
+- **常规/玩家构建（预编译宿主模式，`src/packager/prebuilt/hosts.json` 存在）**：
+  - Python 3.11 或更新版本，以及 `src/requirements-build.txt` 中的依赖。
+  - JDK 17（用于 `keytool` / `apksigner`）、Android `build-tools/35.0.0`（`zipalign` / `apksigner`）。
+  - 支持 CRI USM 和 HCA 的 FFmpeg（当前配置使用 9.0.2）及 `vgmstream` 命令行解码器。
+  - 构建 X86 目标时另需 Zig 工具链（修补 `libil2cpp.so`）。
+  - **无需** Gradle、Android SDK platform、Chaquopy、`wheelhouse` 或 `pip`。
+- **开发者重编宿主（`compile_host` 回退模式）**：除上述工具外，另需 Android SDK 35、`build-tools/34.0.0`（`aapt`）、Gradle 8.9、Chaquopy 17.2.0、`python311/tools/python.exe`、Zig 及完整 `wheelhouse`（Python 3.11、`numpy==1.26.2`、`tzdata==2025.2`）。
 
-`tools_root`包含 `jdk/`、`sdk/`、`gradle/gradle-8.9/`、`gradle-user/`、`android-user/` 和 `python311/tools/python.exe`。Windows上的Gradle工具路径使用本地或映射盘符。工具链及Gradle依赖需预先准备；工具不属于游戏输入。
+`tools_root` 在重编宿主模式下需包含 `jdk/`、`sdk/`、`gradle/gradle-8.9/`、`gradle-user/`、`android-user/` 和 `python311/tools/python.exe`。Windows 上源码编译 Gradle 路径需为纯英文短路径。工具不属于游戏输入。
 
 签名密码通过环境变量 `BH3_KEYSTORE_PASSWORD` 和 `BH3_KEY_PASSWORD` 提供。保留自己的签名密钥用于覆盖升级。
-
-可选 `wheelhouse` 指向完整的Android Python离线依赖集合；运行环境使用Python3.11、numpy1.26.2、tzdata2025.2。未设置时按Chaquopy配置解析依赖，详见[官方说明](https://chaquo.com/chaquopy/doc/current/android.html#requirements)。
 
 ## 独立数据阶段
 

@@ -28,10 +28,10 @@
     <tr><td colspan="4" align="center"><b>Universal Builder</b>: <a href="https://github.com/ClearwSea/BH-LOCRENASCI-Builder">BH-LOCRENASCI-Builder</a></td></tr>
     <tr><th align="center">2016</th><th align="center">2017</th><th align="center">2018</th><th align="center">2019</th></tr>
     <tr>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2016-LOCRENASCI-B10">BH2016-V10</a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B16">BH2017-V16</a><br><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19"><b>BH2017-V19</b></a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B24">BH2018-V24</a><br><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B25">BH2018-V25</a></td>
-      <td align="center"><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B29">BH2019-V29</a><br><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B33">BH2019-V33</a></td>
+      <td align="center">BH2016-V10</td>
+      <td align="center">BH2017-V16<br><a href="https://github.com/ClearwSea/BH2017-LOCRENASCI-B19"><b>BH2017-V19</b></a></td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2018-LOCRENASCI-B24">BH2018-V24</a><br>BH2018-V25</td>
+      <td align="center"><a href="https://github.com/ClearwSea/BH2019-LOCRENASCI-B29">BH2019-V29</a><br>BH2019-V33</td>
     </tr>
   </table>
 </div>
@@ -51,10 +51,10 @@ Start with the [universal Windows builder base](https://github.com/ClearwSea/BH-
 
 ## ✨ Core Features
 
-- **Python Local Server**: Custom local protocol handling, business logic, caching, and local data controls (`src/server19.py` and business modules).
+- **Python Local Server**: Custom local protocol handling, business logic, caching, side and social modes, and local data controls (`src/server19.py` and business modules; see [CHANGELOG](CHANGELOG.md) and the latest release for details).
 - **Cross-Version Table & Resource Adaptation**: Recovers tables from a 2.4 reference client into the 1.9 structure, and converts 7.x PC audio/video assets for mobile use.
-- **Android Startup Launcher & Tools**: Includes the startup screen, ARM32 / X86 Python hosting layer, built-in save editor and template generator, backup history and export, normal 1× or assisted 20× damage toggle, local event/Abyss settings, and an in-game GM menu (shop, supply rotation, and training ground).
-- **Dual-Mode Builder**: Supports both a Windows GUI (`launch_gui.py` / `构建器.exe`) and CLI (`python -m packager`) to recover tables, apply project rules, apply compatibility patches, convert resources, and assemble the APK.
+- **Android Startup Launcher & Tools**: Includes the startup screen, ARM32 / X86 Python hosting layer, built-in save editor and template generator, backup history and export, normal 1× or assisted 20× damage toggle, local event/Abyss settings, and an in-game GM menu (shop, supply rotation, training ground, Story & Extra Stories, Boss Rush, and optional Chat AI).
+- **Prebuilt Hosts & Dual-Mode Builder**: Starting with `B19-V0.5.2`, the main package bundles `armeabi-v7a` / `x86` **prebuilt hosts** (`host_mode: prebuilt`), so player-side builds skip Gradle, wheelhouse, and pip—running only resource packaging and signing—while retaining source-build fallback; supports both the Windows GUI (`launch_gui.py` / `构建器.exe`) and CLI (`python -m packager`).
 - **Split Base + Main Package Updates**: Keeps the offline toolchain and import launcher in the base package while distributing project updates via main package ZIPs with integrity/compatibility checks and rollback ("恢复上一版").
 
 ## ⚠️ Important Notes & Boundaries
@@ -91,11 +91,11 @@ Builder packages, supplemental inputs, and generated game files serve different 
 | File | Purpose | Update policy |
 | --- | --- | --- |
 | [`BH-LOCRENASCI-Builder-Base-Windows-x64.zip`](https://github.com/ClearwSea/BH-LOCRENASCI-Builder/releases/latest) (migrated to the universal builder repo) | **Base**: import launcher, Python, Android toolchain, audio/video tools, and companion third-party materials | Download initially; update when required by a toolchain or launcher change |
-| `B19-Builder-Main-v<version>.zip` | **Main**: the release's complete project program, build UI, server, rules, and patch sources | Download the desired release and import it; intermediate main-package versions are unnecessary |
+| `B19-Builder-Main-v<version>.zip` | **Main**: the release's complete project program, build UI, server, rules, patch sources, and prebuilt dual-ABI hosts (`prebuilt` mode) | Download the desired release and import it; intermediate main-package versions are unnecessary |
 | `BH2017-LOCRENASCI-B19-Supplements-v<version>.zip` | **Supplements**: images, older CGs, and reviewed content/binary overlays supplied as build inputs | Use the version specified in the release; update the supplements pack together whenever the main package updates its overlays (layout in [assets/README.md](assets/README.md)) |
 | `client-videos.zip` | **Phone video pack**: produced by a build | Pair it with the generated APK and select it on the phone's startup screen |
 
-- **First use**: Extract the base to a short path on the C: drive (such as `C:\BH3Builder`; a deeply nested path may prevent Android tools from starting) → run `构建器.exe` → click “导入构建主包” and select the main ZIP (manual copying over the program directory is unnecessary) → click “打开构建界面” → choose the required inputs and build.
+- **First use**: Extract the base to a normal directory (`B19-V0.5.2+` uses prebuilt hosts and needs no short path or local Gradle; for legacy source-compiled packages such as `B19-V0.5.0`, extract to a short ASCII path such as `C:\B\构建器.exe`) → run `构建器.exe` → click “导入构建主包” and select the main ZIP (manual copying over the program directory is unnecessary) → click “打开构建界面” → choose the required inputs and build.
 - **Subsequent updates & rollback**: Keep the base and import the new main package. The launcher checks package integrity and toolchain compatibility; if incompatible, update the base as directed by that release. “恢复上一版” switches back to the previous main package. Signing keys, paths, and logs remain in `user-data/` when switching packages.
 - **Migrating from an old all-in-one builder**: Obtain the new base, preserve and copy the old `user-data/` into its root, check tool/output paths, and import the main package. Retain the original signing key in `user-data/keys`.
 
@@ -160,7 +160,7 @@ Check whether your system can install Android APKs and run 32-bit ARM apps nativ
 | `src/rules/`, `src/profiles/`, and project configuration | Business rules, field mapping, input references, and version adaptation |
 | Generation modules in `src/`, `src/scripts/`, and `src/tools/` | Table recovery, client patches, resource conversion, and assembly tools |
 | `src/android-server-probe/` | Android startup screen, Python hosting layer, and save management |
-| [`src/packager/`](src/packager/README.md) | Command line, GUI, and build-stage scheduling (root `launch_gui.py` is the GUI entry) |
+| [`src/packager/`](src/packager/README.md) | Command line, GUI, build-stage scheduling, overlays (`social_armada_overlay.py` / `social_armada_assets/`), and prebuilt hosts (`prebuilt_host.py` / `prebuilt/`); root `launch_gui.py` is the GUI entry |
 | `configs/` | Example build configurations |
 | [`docs/`](docs/README.md), `src/tests/` | Usage and development documents, and isolated check code |
 
