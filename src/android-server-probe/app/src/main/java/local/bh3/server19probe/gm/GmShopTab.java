@@ -11,11 +11,11 @@ final class GmShopTab {
     private final GmUi ui;
     private final GmData data;
     private final GmArtwork art;
-    private final TextView[] areas=new TextView[3];
+    private final TextView[] areas=new TextView[4];
     private final List<TextView> groupButtons=new ArrayList<>();
     private final List<ShelfRow> rows=new ArrayList<>();
-    private final String[][] groups={{"双枪","太刀","重炮","大剑","十字架"},{"圣痕套装","散件圣痕"},{"置换空间"}};
-    private final int[] selected=new int[3];
+    private final String[][] groups={{"双枪","太刀","重炮","大剑","十字架"},{"圣痕套装","散件圣痕"},{"置换空间"},{"舰团终端"}};
+    private final int[] selected=new int[4];
     private final ScrollView scroll;
     private int area;
 
@@ -29,7 +29,7 @@ final class GmShopTab {
         navigation.addView(options,new FrameLayout.LayoutParams(-2,-1));
         ui.add(view,navigation,-1,32);
         LinearLayout top=ui.row(); ui.add(options,top,-2,-1);
-        String[] names={"武器货架","圣痕货架","置换空间货架"};
+        String[] names={"武器货架","圣痕货架","置换空间货架","舰团终端货架"};
         for(int i=0;i<names.length;i++) {
             final int a=i;
             areas[i]=ui.button(names[i],()->{area=a; refresh();});
@@ -87,6 +87,7 @@ final class GmShopTab {
         if(choice==null) return "空货架";
         String title=choice.optString("title");
         if("圣痕套装".equals(slot.optString("group"))) return title.replaceFirst("\\s*[(（][上中下][)）]\\s*$","");
+        if("舰团终端".equals(slot.optString("group"))) return title;
         return pieces.isEmpty()?title:pieces.get(0).optString("name",title);
     }
 

@@ -127,7 +127,305 @@ MUTATION_REQUESTS = frozenset((
     "CancelDispatchIslandVentureReq",
     "GetIslandVentureRewardReq",
     "GetGuideRewardReq",
+    "LikeFriendIslandReq",
+    "HelpFriendIslandReq",
 ))
+
+# Native 1.9 proto.IslandVisitRecordType values (verified from client19 global-metadata.dat).
+ISLAND_RECORD_HELP_FRIEND = 1
+ISLAND_RECORD_BE_HELPED = 2
+ISLAND_RECORD_LIKE = 3
+ISLAND_RECORD_BE_LIKED = 4
+
+# Native 1.9 proto.GetFriendIslandRsp / LikeFriendIslandRsp / HelpFriendIslandRsp retcodes.
+FRIEND_ISLAND_SUCC = 0
+FRIEND_ISLAND_FAIL = 1
+FRIEND_ISLAND_NOT_FRIEND = 2
+LIKE_NUM_LIMIT = 3
+HELP_NUM_LIMIT = 2
+HELP_SCOIN_LACK = 3
+HELP_HCOIN_LACK = 4
+HELP_STAMINA_LACK = 5
+HELP_MATERIAL_LACK = 6
+
+DAILY_HELP_NUM = 5
+MAX_VISIT_RECORDS = 30
+SCOIN_LIMIT = 100000000
+FRIENDS_POINT_LIMIT = 100000
+
+# Verified fallback rows from B19 client-resources.zip islandvisiteventdata (1.4).
+_FALLBACK_VISIT_EVENTS = (
+    {"visitEventID": 10000, "cabinType": 0, "weight": 64, "costScoin": 0, "costStamina": 0, "costHcoin": 0, "costMaterial": ["0"], "reward": 0},
+    {"visitEventID": 10010, "cabinType": 1, "weight": 20, "costScoin": 0, "costStamina": 0, "costHcoin": 0, "costMaterial": ["4001:1"], "reward": 310001},
+    {"visitEventID": 10030, "cabinType": 3, "weight": 20, "costScoin": 0, "costStamina": 0, "costHcoin": 0, "costMaterial": ["4002:1"], "reward": 310001},
+    {"visitEventID": 10040, "cabinType": 4, "weight": 20, "costScoin": 0, "costStamina": 0, "costHcoin": 0, "costMaterial": ["4003:1"], "reward": 310001},
+    {"visitEventID": 10050, "cabinType": 5, "weight": 20, "costScoin": 0, "costStamina": 0, "costHcoin": 0, "costMaterial": ["4004:1"], "reward": 310001},
+    {"visitEventID": 20010, "cabinType": 2, "weight": 15, "costScoin": 0, "costStamina": 2, "costHcoin": 0, "costMaterial": ["0"], "reward": 310002},
+)
+
+
+def _visit_events_table():
+    try:
+        rows = stage._table("islandvisiteventdata")
+        if rows:
+            return rows
+    except Exception:
+        pass
+    return list(_FALLBACK_VISIT_EVENTS)
+
+
+def _reward_row(reward_id):
+    if not reward_id:
+        return {"scoin": 0, "hcoin": 0, "friends_point": 0}
+    try:
+        rows = stage._table("rewarddata", field="RewardID", identities=(int(reward_id),))
+        if len(rows) == 1:
+            r = rows[0]
+            return {
+                "scoin": int(r.get("RewardSCoin", 0) or 0),
+                "hcoin": int(r.get("RewardHCoin", 0) or 0),
+                "friends_point": int(r.get("RewardFriendPoint", 0) or 0),
+            }
+    except Exception:
+        pass
+    if int(reward_id) == 310001:
+        return {"scoin": 0, "hcoin": 0, "friends_point": 20}
+    if int(reward_id) == 310002:
+        return {"scoin": 2000, "hcoin": 0, "friends_point": 20}
+    return {"scoin": 0, "hcoin": 0, "friends_point": 0}
+
+
+def _grant_social_reward(account, reward_id):
+    """Apply visit/help currency rewards clamped to native 1.9 caps."""
+    raw = _reward_row(reward_id)
+    main = account.setdefault("main", {})
+    add_scoin = min(raw["scoin"], max(0, SCOIN_LIMIT - int(main.get("scoin", 0) or 0)))
+    add_fp = min(raw["friends_point"], max(0, FRIENDS_POINT_LIMIT - int(main.get("friends_point", 0) or 0)))
+    if add_scoin:
+        main["scoin"] = int(main.get("scoin", 0) or 0) + add_scoin
+    if add_fp:
+        main["friends_point"] = int(main.get("friends_point", 0) or 0) + add_fp
+    if raw["hcoin"]:
+        main["hcoin"] = int(main.get("hcoin", 0) or 0) + raw["hcoin"]
+    return {
+        "exp": 0,
+        "scoin": add_scoin,
+        "hcoin": raw["hcoin"],
+        "stamina": 0,
+        "skill_point": 0,
+        "friends_point": add_fp,
+        "duty_point": 0,
+        "item_list": [],
+    }
+
+
+def _safe_u32(value):
+    if type(value) is not int or not 0 < value <= 0xFFFFFFFF:
+        return None
+    return value
+
+
+def _ensure_daily_help_num(account, *, now=None):
+    """Track daily USED help count (0..DAILY_HELP_NUM).
+
+    Native 1.9 client computes remaining permits as:
+        GetConfigRsp.island_visit_max_help_num - help_num
+    """
+    day = clock.day_key(now)
+    if account.get("island_help_day") != day:
+        account["island_help_day"] = day
+        account["island_help_used"] = 0
+        account["island_likes_today"] = []
+        account["island_helps_today"] = []
+        return True
+    if "island_help_used" not in account:
+        # Migrate legacy remaining-count key if present.
+        legacy_left = account.pop("island_help_num", None)
+        if isinstance(legacy_left, int) and 0 <= legacy_left <= DAILY_HELP_NUM:
+            account["island_help_used"] = max(0, DAILY_HELP_NUM - legacy_left)
+        else:
+            account["island_help_used"] = 0
+        return True
+    return False
+
+
+def _load_cabin_extend_data():
+    try:
+        rows = stage._table("cabinextendgradedata")
+        if rows:
+            return rows
+    except Exception:
+        pass
+    return []
+
+
+def _friend_cabin_list(friend_level):
+    """Derive 1..9 cabin levels and valid extend_grade matching cabinLevelMax."""
+    levels_table = _load_cabin_level_data()
+    needs = {}
+    for row in levels_table:
+        if row.get("level") == 1 and isinstance(row.get("cabinType"), int):
+            needs[row["cabinType"]] = int(row.get("playerLevelNeed", 1) or 1)
+    if not needs:
+        needs = {1: 23, 2: 33, 3: 23, 4: 23, 5: 23, 6: 36, 7: 39, 8: 39, 9: 39}
+    ext_by_type = {}
+    for row in _load_cabin_extend_data():
+        ct = row.get("cabinType")
+        if isinstance(ct, int):
+            ext_by_type.setdefault(ct, []).append((int(row.get("extendGrade", 1)), int(row.get("cabinLevelMax", 99))))
+    cabins = []
+    for ctype in range(1, 10):
+        need = needs.get(ctype, 23)
+        if friend_level < need and ctype not in (1, 3, 4, 5):
+            continue
+        lv = 1 + max(0, (int(friend_level) - need) // 3)
+        cap = 45 if ctype == 1 else (48 if ctype in (3, 4) else (34 if ctype == 5 else 25))
+        lv = max(1, min(cap, lv))
+        ext_rows = sorted(ext_by_type.get(ctype, ()))
+        if ext_rows:
+            extend_grade = next((g for g, max_lv in ext_rows if lv <= max_lv), ext_rows[-1][0])
+            max_allowed = next((max_lv for g, max_lv in ext_rows if g == extend_grade), cap)
+            lv = min(lv, max_allowed)
+        else:
+            # Conservative fallback matching 1.9 tiers when table is absent.
+            extend_grade = 1 if lv <= 8 else (2 if lv <= 12 else (3 if lv <= 18 else 4))
+        cabins.append({
+            "type": ctype,
+            "level": lv,
+            "extend_grade": extend_grade,
+        })
+    return cabins
+
+
+def _pick_friend_visit_event(player_uid, target_uid, day, cabins):
+    import hashlib, random
+    cabin_types = {c["type"] for c in cabins}
+    candidates = [
+        r for r in _visit_events_table()
+        if int(r.get("weight", 0) or 0) > 0 and (
+            int(r.get("cabinType", 0) or 0) == 0 or int(r.get("cabinType", 0) or 0) in cabin_types
+        )
+    ]
+    if not candidates:
+        return None
+    total = sum(int(r["weight"]) for r in candidates)
+    digest = hashlib.sha256(f"{player_uid}:{target_uid}:{day}:island-visit".encode("utf-8")).hexdigest()
+    roll = random.Random(int(digest[:16], 16)).randrange(total)
+    for row in candidates:
+        roll -= int(row["weight"])
+        if roll < 0:
+            return row
+    return candidates[0]
+
+
+def _append_visit_record(account, *, record_type, visit_uid, visit_event_id=0, reward=None, visit_time=None, dedupe_key=None):
+    records = account.setdefault("island_visit_records", [])
+    if not isinstance(records, list):
+        records = []
+        account["island_visit_records"] = records
+    if dedupe_key is not None:
+        if any(r.get("_key") == dedupe_key for r in records if isinstance(r, dict)):
+            return False
+    entry = {
+        "record_type": int(record_type),
+        "visit_time": int(time.time() if visit_time is None else visit_time),
+        "visit_uid": int(visit_uid),
+        "visit_event_id": int(visit_event_id),
+        "reward_list": [reward] if reward else [],
+    }
+    if dedupe_key is not None:
+        entry["_key"] = dedupe_key
+    records.append(entry)
+    if len(records) > MAX_VISIT_RECORDS:
+        del records[:-MAX_VISIT_RECORDS]
+    return True
+
+
+def _public_visit_records(account):
+    rows = []
+    for entry in reversed(account.get("island_visit_records", [])):
+        if not isinstance(entry, dict):
+            continue
+        rows.append({
+            "record_type": int(entry.get("record_type", 0)),
+            "visit_time": int(entry.get("visit_time", 0)),
+            "visit_uid": int(entry.get("visit_uid", 0)),
+            "visit_event_id": int(entry.get("visit_event_id", 0)),
+            "reward_list": deepcopy(entry.get("reward_list", [])),
+        })
+    return rows
+
+
+def _sync_visit_records(account, *, now=None):
+    """Deterministically simulate 1..3 daily incoming visits from current friends."""
+    import hashlib, random
+    import server19_friends as friends_mod
+    now = int(time.time() if now is None else now)
+    day = clock.day_key(now)
+    changed = _ensure_daily_help_num(account, now=now)
+    if account.get("island_incoming_visit_day") == day:
+        return changed
+    f_uids = friends_mod.friend_uids(account)
+    if not f_uids:
+        account["island_incoming_visit_day"] = day
+        return True
+    player_uid = int(account.get("uid", 0) or 0)
+    digest = hashlib.sha256(f"{player_uid}:{day}:incoming-island".encode("utf-8")).hexdigest()
+    rng = random.Random(int(digest[:16], 16))
+    visitors = rng.sample(sorted(f_uids), min(len(f_uids), rng.randint(1, 3)))
+    active_events = [r for r in _visit_events_table() if int(r.get("visitEventID", 0) or 0) > 10000]
+    day_start, _ = clock.day_bounds(now)
+    for idx, vuid in enumerate(visitors):
+        visit_time = min(now, day_start + 300 + idx * 900 + rng.randint(0, 600))
+        if rng.random() < 0.5 or not active_events:
+            key = f"{day}:like:{vuid}"
+            if _append_visit_record(
+                account,
+                record_type=ISLAND_RECORD_BE_LIKED,
+                visit_uid=vuid,
+                visit_event_id=0,
+                reward=None,
+                visit_time=visit_time,
+                dedupe_key=key,
+            ):
+                account["island_like_num"] = int(account.get("island_like_num", 0) or 0) + 1
+                card = account.setdefault("player_card", {})
+                if isinstance(card, dict):
+                    card["island_like_num"] = int(account["island_like_num"])
+                changed = True
+        else:
+            ev = rng.choice(active_events)
+            eid = int(ev["visitEventID"])
+            key = f"{day}:help:{vuid}:{eid}"
+            reward_id = int(ev.get("reward", 0) or 0)
+            if not any(r.get("_key") == key for r in account.get("island_visit_records", []) if isinstance(r, dict)):
+                reward = _grant_social_reward(account, reward_id)
+                _append_visit_record(
+                    account,
+                    record_type=ISLAND_RECORD_BE_HELPED,
+                    visit_uid=vuid,
+                    visit_event_id=eid,
+                    reward=reward,
+                    visit_time=visit_time,
+                    dedupe_key=key,
+                )
+                changed = True
+    account["island_incoming_visit_day"] = day
+    return True
+
+
+def _parse_material_costs(cost_list):
+    parsed = []
+    for raw in cost_list or ():
+        text = str(raw).strip()
+        if not text or text == "0":
+            continue
+        if ":" in text:
+            item_s, num_s = text.split(":", 1)
+            item_id, num = int(item_s), int(num_s)
+            if item_id > 0 and num > 0:
+                parsed.append((item_id, num))
+    return parsed
 
 
 def _get_speed_up_price(remain_seconds):
@@ -307,12 +605,21 @@ def _sync_cabin4_skill_limit(before_account, current_account):
 
 def notification_snapshot(account, command=None):
     cabins = _ensure_cabin_list(account)
+    if command == "LikeFriendIslandReq":
+        return [
+            ("GetIslandRsp", {
+                "retcode": 0,
+                "cabin_list": deepcopy(cabins),
+                "help_num": int(account.get("island_help_used", 0) or 0),
+            }),
+            ("GetMainDataRsp", {"retcode": 0, **deepcopy(account["main"])}),
+        ]
     materials = [deepcopy(m) for m in account.get("material_list", []) if m.get("num", 0) > 0]
     snapshots = [
         ("GetIslandRsp", {
             "retcode": 0,
             "cabin_list": deepcopy(cabins),
-            "help_num": account.get("island_help_num", 0),
+            "help_num": int(account.get("island_help_used", 0) or 0),
         }),
         ("GetMainDataRsp", {"retcode": 0, **deepcopy(account["main"])}),
         ("GetEquipmentDataRsp", {
@@ -385,43 +692,192 @@ def response(request_name, account, request_values=None, *, account_path=None):
             }
 
     if request_name == "GetIslandVisitRecordReq":
-        return "GetIslandVisitRecordRsp", {
-            "retcode": 0,
-            "record_list": [],
-        }
+        with stage._transaction_lock(path):
+            before = stage._read(path, account)
+            current = deepcopy(before)
+            changed = _sync_visit_records(current)
+            if changed or current != before:
+                stage._save(path, before, current)
+            stage._sync(account, current)
+            return "GetIslandVisitRecordRsp", {
+                "retcode": 0,
+                "record_list": _public_visit_records(current),
+            }
 
     if request_name == "GetFriendIslandReq":
-        target_uid = request_values.get("target_uid", 0)
-        return "GetFriendIslandRsp", {
-            "retcode": 0,
-            "target_uid": target_uid,
-            "target_cabin_list": [
-                {"type": 1, "level": 1, "extend_grade": 1},
-                {"type": 3, "level": 1, "extend_grade": 1},
-                {"type": 4, "level": 1, "extend_grade": 1},
-                {"type": 5, "level": 1, "extend_grade": 1},
-            ],
-            "target_like_num": 10,
-            "is_can_like": True,
-            "event_id": 0,
-            "help_num": 0,
-            "is_can_be_help": False,
-        }
+        import server19_friends as friends_mod
+        import server19_friend_pool as friend_pool
+        target_uid = _safe_u32(request_values.get("target_uid"))
+        if target_uid is None:
+            return "GetFriendIslandRsp", {"retcode": FRIEND_ISLAND_NOT_FRIEND, "target_uid": 0}
+        with stage._transaction_lock(path):
+            before = stage._read(path, account)
+            current = deepcopy(before)
+            changed = _ensure_daily_help_num(current)
+            changed |= friends_mod.ensure_locked_friends(current)
+            if not friends_mod.is_friend(current, target_uid):
+                if changed:
+                    stage._save(path, before, current)
+                stage._sync(account, current)
+                return "GetFriendIslandRsp", {
+                    "retcode": FRIEND_ISLAND_NOT_FRIEND,
+                    "target_uid": target_uid,
+                }
+            profile = friends_mod.lookup_profile(target_uid, current)
+            f_level = int((profile["brief"]["level"] if profile else current.get("main", {}).get("level", 16)) or 16)
+            cabins = _friend_cabin_list(f_level)
+            day = clock.day_key()
+            ev = _pick_friend_visit_event(int(current.get("uid", 0) or 0), target_uid, day, cabins)
+            raw_eid = int(ev.get("visitEventID", 0) or 0) if ev else 0
+            event_id = 0 if raw_eid == 10000 else raw_eid
+            likes_today = current.get("island_likes_today", [])
+            helps_today = current.get("island_helps_today", [])
+            help_used = int(current.get("island_help_used", 0) or 0)
+            base_likes = (
+                friend_pool.profile_like_base(int(current.get("uid", 0) or 0), target_uid, f_level)
+                if target_uid in friend_pool.POOL_UID_SET else 10
+            )
+            extra_likes = int(current.get("friend_like_totals", {}).get(str(target_uid), 0) or 0)
+            if changed:
+                stage._save(path, before, current)
+            stage._sync(account, current)
+            return "GetFriendIslandRsp", {
+                "retcode": FRIEND_ISLAND_SUCC,
+                "target_uid": target_uid,
+                "target_cabin_list": cabins,
+                "target_like_num": base_likes + extra_likes,
+                "is_can_like": target_uid not in likes_today,
+                "event_id": event_id if target_uid not in helps_today else 0,
+                "help_num": help_used,
+                "is_can_be_help": bool(event_id and target_uid not in helps_today and help_used < DAILY_HELP_NUM),
+            }
 
     if request_name == "LikeFriendIslandReq":
-        return "LikeFriendIslandRsp", {"retcode": 0}
+        import server19_friends as friends_mod
+        target_uid = _safe_u32(request_values.get("target_uid"))
+        if target_uid is None:
+            return "LikeFriendIslandRsp", {"retcode": FRIEND_ISLAND_NOT_FRIEND, "target_uid": 0}
+        with stage._transaction_lock(path):
+            before = stage._read(path, account)
+            current = deepcopy(before)
+            _ensure_daily_help_num(current)
+            friends_mod.ensure_locked_friends(current)
+            if not friends_mod.is_friend(current, target_uid):
+                stage._sync(account, before)
+                return "LikeFriendIslandRsp", {"retcode": FRIEND_ISLAND_NOT_FRIEND, "target_uid": target_uid}
+            likes_today = current.setdefault("island_likes_today", [])
+            if target_uid in likes_today:
+                stage._sync(account, before)
+                return "LikeFriendIslandRsp", {"retcode": LIKE_NUM_LIMIT, "target_uid": target_uid}
+            likes_today.append(target_uid)
+            totals = current.setdefault("friend_like_totals", {})
+            totals[str(target_uid)] = int(totals.get(str(target_uid), 0) or 0) + 1
+            friends_mod.add_bond(current, target_uid, 5)
+            _append_visit_record(
+                current,
+                record_type=ISLAND_RECORD_LIKE,
+                visit_uid=target_uid,
+                visit_event_id=0,
+                reward=None,
+            )
+            stage._save(path, before, current)
+            stage._sync(account, current)
+            return "LikeFriendIslandRsp", {"retcode": FRIEND_ISLAND_SUCC, "target_uid": target_uid}
 
     if request_name == "HelpFriendIslandReq":
-        return "HelpFriendIslandRsp", {"retcode": 0}
+        import server19_friends as friends_mod
+        target_uid = _safe_u32(request_values.get("target_uid"))
+        req_event_id = _safe_u32(request_values.get("event_id"))
+        if target_uid is None or req_event_id is None:
+            return "HelpFriendIslandRsp", {"retcode": FRIEND_ISLAND_FAIL, "target_uid": target_uid or 0, "event_id": req_event_id or 0}
+        with stage._transaction_lock(path):
+            before = stage._read(path, account)
+            current = deepcopy(before)
+            _ensure_daily_help_num(current)
+            friends_mod.ensure_locked_friends(current)
+            if not friends_mod.is_friend(current, target_uid):
+                stage._sync(account, before)
+                return "HelpFriendIslandRsp", {"retcode": FRIEND_ISLAND_FAIL, "target_uid": target_uid, "event_id": req_event_id}
+            help_used = int(current.get("island_help_used", 0) or 0)
+            if help_used >= DAILY_HELP_NUM:
+                stage._sync(account, before)
+                return "HelpFriendIslandRsp", {"retcode": HELP_NUM_LIMIT, "help_num": help_used, "target_uid": target_uid, "event_id": req_event_id}
+            helps_today = current.setdefault("island_helps_today", [])
+            if target_uid in helps_today:
+                stage._sync(account, before)
+                return "HelpFriendIslandRsp", {"retcode": FRIEND_ISLAND_FAIL, "help_num": help_used, "target_uid": target_uid, "event_id": req_event_id}
+            profile = friends_mod.lookup_profile(target_uid, current)
+            f_level = int((profile["brief"]["level"] if profile else current.get("main", {}).get("level", 16)) or 16)
+            cabins = _friend_cabin_list(f_level)
+            ev = _pick_friend_visit_event(int(current.get("uid", 0) or 0), target_uid, clock.day_key(), cabins)
+            actual_eid = int(ev.get("visitEventID", 0) or 0) if ev else 0
+            if not ev or actual_eid == 10000 or req_event_id != actual_eid:
+                stage._sync(account, before)
+                return "HelpFriendIslandRsp", {"retcode": FRIEND_ISLAND_FAIL, "help_num": help_used, "target_uid": target_uid, "event_id": req_event_id}
+            main = current.setdefault("main", {})
+            cost_scoin = int(ev.get("costScoin", 0) or 0)
+            cost_hcoin = int(ev.get("costHcoin", 0) or 0)
+            cost_stamina = int(ev.get("costStamina", 0) or 0)
+            mat_costs = _parse_material_costs(ev.get("costMaterial"))
+            if int(main.get("scoin", 0) or 0) < cost_scoin:
+                stage._sync(account, before)
+                return "HelpFriendIslandRsp", {"retcode": HELP_SCOIN_LACK, "help_num": help_used, "target_uid": target_uid, "event_id": req_event_id}
+            if int(main.get("hcoin", 0) or 0) < cost_hcoin:
+                stage._sync(account, before)
+                return "HelpFriendIslandRsp", {"retcode": HELP_HCOIN_LACK, "help_num": help_used, "target_uid": target_uid, "event_id": req_event_id}
+            if int(main.get("stamina", 0) or 0) < cost_stamina:
+                stage._sync(account, before)
+                return "HelpFriendIslandRsp", {"retcode": HELP_STAMINA_LACK, "help_num": help_used, "target_uid": target_uid, "event_id": req_event_id}
+            materials = current.setdefault("material_list", [])
+            for item_id, qty in mat_costs:
+                mat = next((m for m in materials if m.get("id") == item_id), None)
+                if not mat or int(mat.get("num", 0) or 0) < qty:
+                    stage._sync(account, before)
+                    return "HelpFriendIslandRsp", {"retcode": HELP_MATERIAL_LACK, "help_num": help_used, "target_uid": target_uid, "event_id": req_event_id}
+            # Deduct exact configured costs.
+            if cost_scoin:
+                main["scoin"] -= cost_scoin
+            if cost_hcoin:
+                main["hcoin"] -= cost_hcoin
+            if cost_stamina:
+                main["stamina"] -= cost_stamina
+            for item_id, qty in mat_costs:
+                mat = next(m for m in materials if m.get("id") == item_id)
+                mat["num"] -= qty
+            reward = _grant_social_reward(current, ev.get("reward", 0))
+            new_help_used = help_used + 1
+            current["island_help_used"] = new_help_used
+            helps_today.append(target_uid)
+            friends_mod.add_bond(current, target_uid, 10)
+            _append_visit_record(
+                current,
+                record_type=ISLAND_RECORD_HELP_FRIEND,
+                visit_uid=target_uid,
+                visit_event_id=actual_eid,
+                reward=reward,
+            )
+            stage._save(path, before, current)
+            stage._sync(account, current)
+            return "HelpFriendIslandRsp", {
+                "retcode": FRIEND_ISLAND_SUCC,
+                "reward_list": [reward],
+                "drop_item_list": [],
+                "help_num": new_help_used,
+                "target_uid": target_uid,
+                "event_id": actual_eid,
+            }
 
     if request_name == "GetIslandEventReq":
+        # Verified: neither client19.apk nor client24.apk contains IslandEventData /
+        # IslandEventDialogData tables; never fabricate nonexistent event IDs.
         return "GetIslandEventRsp", {
             "retcode": 0,
             "avatar_pos_list": [],
         }
 
     if request_name == "FinishIslandEventReq":
-        return "FinishIslandEventRsp", {"retcode": 0}
+        # Reject unknown/unissued local island events rather than faking rewards.
+        return "FinishIslandEventRsp", {"retcode": 1, "reward_list": []}
 
     if request_name == "GetRefreshIslandVentureInfoReq":
         with stage._transaction_lock(path):
@@ -437,13 +893,14 @@ def response(request_name, account, request_values=None, *, account_path=None):
         cabins = _ensure_cabin_list(current)
 
         if request_name == "GetIslandReq":
-            if before.get("cabin_list") != current.get("cabin_list"):
+            changed = _sync_visit_records(current)
+            if changed or before.get("cabin_list") != current.get("cabin_list") or current != before:
                 stage._save(path, before, current)
             stage._sync(account, current)
             return "GetIslandRsp", {
                 "retcode": 0,
                 "cabin_list": deepcopy(cabins),
-                "help_num": current.get("island_help_num", 0),
+                "help_num": int(current.get("island_help_used", 0) or 0),
             }
 
         if request_name == "GetGuideRewardReq":

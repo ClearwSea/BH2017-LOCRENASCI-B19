@@ -130,6 +130,25 @@ def _initialize(a, s, catalog, leaders, cap, legacy):
             for floor in range(1, cap + 1):
                 _clear(bot, floor, s["begin"], catalog, cap, s["begin"])
         bots.append(bot)
+    # Occasional friend cameo for fresh periods: replace trailing non-leader
+    # slots without altering existing seasons, leaderboard size, or no-friend tests.
+    friends = [
+        f for f in a.get("friend_list", [])
+        if isinstance(f, dict) and isinstance(f.get("uid"), int) and f.get("nickname")
+        and f.get("uid") != a.get("uid")
+    ]
+    if friends:
+        eligible = list(range(len(special), len(bots)))
+        cameo_rng = random.Random(_seed(a["uid"], s["begin"], s["group"], "friend-cameo"))
+        cameo_count = min(2, len(friends), len(eligible))
+        if cameo_count > 0:
+            picked_friends = cameo_rng.sample(friends, cameo_count)
+            picked_slots = cameo_rng.sample(eligible, cameo_count)
+            for slot, friend in zip(picked_slots, picked_friends):
+                bots[slot]["uid"] = int(friend["uid"])
+                bots[slot]["nickname"] = str(friend["nickname"])
+                if friend.get("avatar_id"):
+                    bots[slot]["avatar_id"] = int(friend["avatar_id"])
     return bots
 
 

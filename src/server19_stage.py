@@ -640,7 +640,9 @@ def _begin(account, request):
         return name, {"retcode": 5}
     if assistant_uid:
         import server19_friends
-        if server19_friends.assistant(assistant_uid) is None:
+        if server19_friends.assistant(assistant_uid, account=account) is None:
+            return name, {"retcode": 5}
+        if server19_friends.is_assistant_frozen(account, assistant_uid):
             return name, {"retcode": 5}
     avatars = request.get("avatar_id_list", [])
     prescribed = STORY_TRIAL_AVATARS.get(stage_id)
@@ -1016,6 +1018,9 @@ def _end(account, request):
         server19_duty.note_event(account, "stage_win")
         if active.get("assistant_uid"):
             server19_duty.note_event(account, "stage_win_assist")
+            import server19_friends
+            server19_friends.add_bond(account, active["assistant_uid"], 10)
+            server19_friends.freeze_assistant(account, active["assistant_uid"])
     # Loss/exit is acknowledged without fabricated progress, challenges or loot.
     # Stage stamina was debited once at begin; an unproven historical refund
     # schedule is not inferred from a newer server version.

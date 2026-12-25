@@ -20,10 +20,11 @@ public final class GmOverlayController {
     private GmSupplyTab supply;
     private GmStoryTab story;
     private GmLabTab lab;
-    private final View[] pages=new View[7];
-    private final TextView[] tabs=new TextView[7];
+    private GmChatAiTab chatAi;
+    private final View[] pages=new View[8];
+    private final TextView[] tabs=new TextView[8];
     private int active=-1;
-    private static final String[] NAMES={"发物品","调资源","改商店","深渊与战场","主线与外传","补给","虚拟训练场"};
+    private static final String[] NAMES={"发物品","调资源","改商店","深渊与战场","主线与外传","补给","虚拟训练场","聊天AI"};
 
     public GmOverlayController(Activity activity,java.util.function.Function<String,String> mailbox,Runnable onExitToLaunch,Runnable onTrainingOpened) {
         this.activity=activity;
@@ -53,7 +54,7 @@ public final class GmOverlayController {
             final int index=i;
             tabs[i]=ui.button(NAMES[i],()->showTab(index));
             ui.enabled(tabs[i],false);
-            tabs[i].setPadding(ui.px(5),0,ui.px(5),0);
+            tabs[i].setPadding(ui.px(3),0,ui.px(3),0);
             ui.single(tabs[i]);
             ui.add(nav,tabs[i],-2,28); ui.gap(nav,3);
         }
@@ -95,7 +96,8 @@ public final class GmOverlayController {
                 case 3: pages[index]=new GmBattleTab(ui,data,artwork).view; break;
                 case 4: story=new GmStoryTab(ui,data,artwork); pages[index]=story.view; break;
                 case 5: supply=new GmSupplyTab(ui,data,artwork); pages[index]=supply.view; break;
-                default: lab=new GmLabTab(ui,commands,trainingOpened); pages[index]=lab.view;
+                case 6: lab=new GmLabTab(ui,commands,trainingOpened); pages[index]=lab.view; break;
+                default: chatAi=new GmChatAiTab(ui,commands); pages[index]=chatAi.view;
             }
             body.addView(pages[index],new FrameLayout.LayoutParams(-1,-1));
         }
@@ -107,6 +109,7 @@ public final class GmOverlayController {
             if(battle==null) lab.refresh();
             else lab.bindState(battle);
         }
+        if(index==7) chatAi.refresh();
         active=index;
         for(int i=0;i<tabs.length;i++) {
             ui.style(tabs[i],i==index);
@@ -126,6 +129,7 @@ public final class GmOverlayController {
 
     public void destroy() {
         hideKeyboard();
+        if(chatAi!=null) chatAi.detach();
         commands.close();
         if(artwork!=null) artwork.close();
     }
