@@ -111,6 +111,13 @@ Reading and modifying the source can start immediately. A full Android applicati
 | **Separate supplemental resource ZIP** | Companion images and supplemental older CGs, as specified by the selected release and [supplemental resource format](assets/README.md) |
 | **Compatible save** | Import an existing save after installation, or create one with the startup screen’s built-in editor |
 
+### Which files should I download?
+
+1. Get the **CN 1.9 APK** from the Quark share in the [1.9 description](https://www.bilibili.com/video/BV1UU4u6yE8R/). Also get the **CN 2.4 demo APK** from the Baidu share in the [demo description](https://www.bilibili.com/video/BV1zJ411N7Qz/). Select both client files directly in the builder.
+2. See the [7.0 video description](https://www.bilibili.com/video/BV1xCpPezEeM/) for share links and access codes. On Tianyi download only `bh3_7.0.zip` (about **35.35 GiB**). Skip the Word tutorial. Xunlei may differ. No need to install or run 7.0 or configure nginx.
+3. Find `BH3_Data/StreamingAssets` inside the archive. Keep both `Video/*.usm` and `Audio/GeneratedSoundBanks/Windows/*.pck` (about 17.44 GiB in our sample). Preserve the folder layout and select **`StreamingAssets`** in the builder. If loose folders are available, download just these inputs.
+4. Allow extra space for extraction and the build. For split archives download all matching volumes and extract from the first. If unsure, send the agent filenames and sizes or a screenshot with account details hidden.
+
 Users supply the client and 7.x resources themselves. [Build and inputs](docs/build.md) describes versions, directories, and tool requirements.
 
 **Generate and run**: The graphical builder outputs `B19-A32.apk` or `B19-X86.apk` (experimental) and a `client-videos.zip` from the same run (command-line output paths are in the [build notes](docs/build.md)). Install the generated APK, select the video pack from the same build on the startup screen, and import a compatible save or create one with the built-in editor before starting the game. When using the graphical builder, leaving the key path empty generates a local key and reuses it (see [signing notes](docs/desktop-builder.md#签名)). The game and the Python runtime use **ARM32 / X86**; device requirements are in [Android compatibility notes](docs/android-compatibility.md).

@@ -122,6 +122,13 @@
 | **独立补充资源 ZIP** | 提供配套图片和需要补充的旧 CG，内容以所选 Release 及 [资源格式说明](assets/README.md) 为准 |
 | **兼容存档** | 安装后可导入已有存档，也可在启动页的内置编辑器中创建 |
 
+### 网盘里这么多文件，我应该下载哪些？
+
+1. [国服 1.9 视频简介](https://www.bilibili.com/video/BV1UU4u6yE8R/)中的夸克分享取 **1.9 国服 APK**。再从[演示版视频简介](https://www.bilibili.com/video/BV1zJ411N7Qz/)的百度分享取 **国服 2.4 演示版 APK**。这两个客户端文件直接交给构建器。
+2. 打开 [7.0 视频简介](https://www.bilibili.com/video/BV1xCpPezEeM/)获取分享入口和访问码。天翼云盘只需 `bh3_7.0.zip`（约 **35.35 GiB**），跳过 Word 教程。迅雷目录可能不同。无需安装或运行 7.0，也不用配置 nginx。
+3. 在压缩包内找 `BH3_Data/StreamingAssets`。保留 `Video/*.usm` 和 `Audio/GeneratedSoundBanks/Windows/*.pck` 两部分（本地样本合计约 17.44 GiB）。保留层级，构建器选择 **`StreamingAssets`** 这一层。网盘若直接提供文件夹，可只下载上述部分。
+4. 整包下载时，另留解压和构建空间。若遇分卷，下载同一套全部分卷，从第一卷解压。目录不同或拿不准时，先把文件名和大小或遮住账号的截图发给 Agent。
+
 客户端与 7.x 资源由使用者自行准备，[构建与输入](docs/build.md) 介绍版本、目录和工具要求。
 
 **应用生成与运行**：图形构建器输出 `B19-A32.apk` 或 `B19-X86.apk`（实验性） 和同次生成的 `client-videos.zip`（命令行的输出路径见 [构建说明](docs/build.md)）。安装生成的 APK，在启动页选择同次构建的视频包，并导入兼容存档或使用内置编辑器创建存档，再启动游戏。使用图形构建器时，密钥路径留空会自动生成并复用本机密钥（填写及备份方式见 [签名说明](docs/desktop-builder.md#签名)）。游戏和 Python 运行时使用 **ARM32 / X86**，设备要求见 [Android 兼容说明](docs/android-compatibility.md)。
