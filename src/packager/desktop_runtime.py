@@ -60,29 +60,36 @@ def check(settings):
     abi = settings.get('abi', 'armeabi-v7a')
     if abi not in ('armeabi-v7a', 'x86', 'all'):
         raise BuildError('不支持该目标架构')
-    if abi in ('x86', 'all'):
-        for name in ('numpy', 'chaquopy_libcxx', 'chaquopy_openblas', 'chaquopy_libgfortran'):
-            if not any(tools['wheelhouse'].glob(name + '-*_*_x86.whl')):
-                raise BuildError('x86 实验版需要配套离线依赖，缺少 ' + name)
-    if os.name == 'nt':
-        from .windows_paths import prepare
-        prepare(tools['tools_root'])
-    elif abi in ('x86', 'all'):
-        cache = tools['tools_root'] / 'gradle-user/caches/modules-2/files-2.1'
-        for pattern in ('target-3.11.*-x86.zip', 'libchaquopy_java-*-x86.so', 'chaquopy-*-x86.so'):
-            if not any(cache.rglob(pattern)):
-                raise BuildError('x86 构建工具未就绪，缺少 ' + pattern)
-    needed = [tools['zig'], tools['ffmpeg'], tools['voice_decoder'],
-              tools['tools_root'] / 'sdk/platforms/android-35/android.jar',
+    from . import prebuilt_host
+    targets = ('armeabi-v7a', 'x86') if abi == 'all' else (abi,)
+    use_prebuilt = all(prebuilt_host.available(t) for t in targets)
+    if not use_prebuilt:
+        if abi in ('x86', 'all'):
+            for name in ('numpy', 'chaquopy_libcxx', 'chaquopy_openblas', 'chaquopy_libgfortran'):
+                if not any(tools['wheelhouse'].glob(name + '-*_*_x86.whl')):
+                    raise BuildError('x86 实验版需要配套离线依赖，缺少 ' + name)
+        if os.name == 'nt':
+            from .windows_paths import prepare
+            prepare(tools['tools_root'])
+        elif abi in ('x86', 'all'):
+            cache = tools['tools_root'] / 'gradle-user/caches/modules-2/files-2.1'
+            for pattern in ('target-3.11.*-x86.zip', 'libchaquopy_java-*-x86.so', 'chaquopy-*-x86.so'):
+                if not any(cache.rglob(pattern)):
+                    raise BuildError('x86 构建工具未就绪，缺少 ' + pattern)
+    needed = [tools['ffmpeg'], tools['voice_decoder'],
               tools['tools_root'] / 'sdk/build-tools/35.0.0/zipalign.exe',
-              tools['tools_root'] / 'sdk/build-tools/35.0.0/apksigner.bat',
-              tools['tools_root'] / 'sdk/build-tools/34.0.0/aapt.exe',
-              tools['tools_root'] / 'python311/tools/python.exe',
-              tools['tools_root'] / 'gradle/gradle-8.9/bin/gradle.bat']
+              tools['tools_root'] / 'sdk/build-tools/35.0.0/apksigner.bat']
+    if not use_prebuilt or abi in ('x86', 'all'):
+        needed.append(tools['zig'])
+    if not use_prebuilt:
+        needed += [tools['tools_root'] / 'sdk/platforms/android-35/android.jar',
+                   tools['tools_root'] / 'sdk/build-tools/34.0.0/aapt.exe',
+                   tools['tools_root'] / 'python311/tools/python.exe',
+                   tools['tools_root'] / 'gradle/gradle-8.9/bin/gradle.bat']
     missing = [str(p) for p in needed if not p.is_file()]
     if not list((tools['tools_root'] / 'jdk').glob('*/bin/java.exe')):
         missing.append('tools/android/jdk/*/bin/java.exe')
-    if not list(tools['wheelhouse'].glob('*.whl')):
+    if not use_prebuilt and not list(tools['wheelhouse'].glob('*.whl')):
         missing.append('tools/wheelhouse/*.whl')
     if missing:
         from .windows_paths import HINT

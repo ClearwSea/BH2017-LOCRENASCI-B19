@@ -39,7 +39,6 @@ import server19_newbie
 import server19_shop
 import server19_galtouch
 import server19_cabin
-import server19_armada
 
 ROOT = Path(__file__).resolve().parent
 RUN = ROOT / "server19-run"
@@ -200,8 +199,7 @@ def response(name, account, request_values=None, *, account_path=None):
                                                  account_path=account_path)
     if equipment_result is not None:
         return equipment_result
-    friends = server19_friends.response(name, account, request_values,
-                                        account_path=account_path)
+    friends = server19_friends.response(name, account, request_values)
     if friends is not None:
         return friends
     gacha = server19_gacha.response(name, account, request_values,
@@ -236,10 +234,6 @@ def response(name, account, request_values=None, *, account_path=None):
                                            account_path=account_path)
     if cabin_result is not None:
         return cabin_result
-    armada_result = server19_armada.response(name, account, request_values,
-                                             account_path=account_path)
-    if armada_result is not None:
-        return armada_result
     specialized = server19_initialization.response(name, account, request_values)
     if specialized is not None:
         return specialized
@@ -262,9 +256,6 @@ def response(name, account, request_values=None, *, account_path=None):
                 "avatar_revive_hcoin_cost": 0, **server19_equipment.POWER_UP_CONFIG,
                 **AVATAR_COMBAT_CONFIG,
                 "day_time_offset": 14400, "max_friend_num": 100,
-                "island_visit_max_help_num": 5, "friend_assistant_add_bond": 10,
-                "armada_manage_mail_length": 100, "armada_contact_length": 30,
-                "armada_bulletin_length": 120, "armada_manage_mail_cd": 60,
                 "endless_min_player_level": 25,
                 "endless_max_progress": 0,
                 "avatar_max_add_goodfeel": 99999999,
@@ -507,19 +498,6 @@ class GameHandler(socketserver.BaseRequestHandler):
                             event("game_profile_committed", command=name,
                                   nickname=account["main"].get("nickname"),
                                   self_desc=account["main"].get("self_desc"))
-                        if name in server19_friends.MUTATION_REQUESTS and values.get("retcode") == 0:
-                            packets.extend(server19_friends.notification_snapshot(account, command=name))
-                            event("game_friends_committed", command=name,
-                                  friend_count=len(account.get("friend_list", [])))
-                        if name in server19_armada.MUTATION_REQUESTS and values.get("retcode") == 0:
-                            packets.extend(server19_armada.notification_snapshot(account, command=name))
-                            event("game_armada_committed", command=name,
-                                  status=account.get("armada_data", {}).get("status"))
-                        if name == "GetIslandReq" and values.get("retcode") == 0:
-                            packets.append(("GetOfflineIslandNotify", {
-                                "reward_list": [],
-                                "be_liked_num": int(account.get("island_like_num", 0) or 0),
-                            }))
                         if name in server19_cabin.MUTATION_REQUESTS and values.get("retcode") == 0:
                             snapshots = server19_cabin.notification_snapshot(account, command=name)
                             # GachaMainPage OnPacket186 immediately calls UpdateView;

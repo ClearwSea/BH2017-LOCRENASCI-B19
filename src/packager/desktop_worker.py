@@ -60,8 +60,11 @@ def main():
         directory = job / label
         directory.mkdir()
         try:
-            config = {k: str(paths[k]) for k in ('client19', 'client24', 'resources7x', 'supplements',
-                      'tools_root', 'zig', 'ffmpeg', 'voice_decoder', 'wheelhouse')}
+            config_keys = ('client19', 'client24', 'resources7x', 'supplements',
+                           'tools_root', 'zig', 'ffmpeg', 'voice_decoder')
+            config = {k: str(paths[k]) for k in config_keys}
+            if paths['wheelhouse'].is_dir():
+                config['wheelhouse'] = str(paths['wheelhouse'])
             work = directory / 'work'
             config.update(abi=target, schema=1, mode='original-inputs', work_dir=str(work),
                           keystore=str(key), key_alias=alias)

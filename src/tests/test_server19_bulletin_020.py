@@ -258,7 +258,13 @@ class Bulletin020Test(unittest.TestCase):
                 self.assertIn('9.\u00a0<color=#FF4040FF>修复</color>女武神·强袭', v050['content'])
                 self.assertIn('10.\u00a0<color=#FF4040FF>修复</color>凯旋「爆发斩击」、紫苑「真身击破」', v050['content'])
                 self.assertIn('「技能一键满级」', v050['content'])
-                expected = ['更新公告V0.5.0', '更新公告V0.4.5', '更新公告V0.4.2', '更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
+                v052 = next(row for row in updates if row['title_button'] == '更新公告V0.5.2')
+                self.assertGreater(v052['update_time'], v050['update_time'])
+                self.assertIn('当前版本为V0.5.2', v052['content'])
+                self.assertIn('V1.1.2及以上版本打包器', v052['content'])
+                self.assertNotIn('顶部栏丢失', v052['content'])
+                self.assertNotIn('好友羁绊图标', v052['content'])
+                expected = ['更新公告V0.5.2', '更新公告V0.5.0', '更新公告V0.4.5', '更新公告V0.4.2', '更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
                             '更新公告V0.2.0', '更新公告V0.1.7',
                             '更新公告V0.1.6', '更新公告V0.1.5', '更新公告V0.1.4',
                             '更新公告V0.1.3', '更新公告V0.1.2']

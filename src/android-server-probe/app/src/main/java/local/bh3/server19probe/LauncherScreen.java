@@ -48,7 +48,7 @@ import java.util.Locale;
 
 /** Native launcher presentation. All actions and progress come from IntegratedActivity. */
 final class LauncherScreen {
-    static final String VERSION = "B19-V0.5.0";
+    static final String VERSION = "B19-V0.5.2";
     static final String TARGET = BuildConfig.GAME_ABI;
     static final String DISPLAY_VERSION = VERSION + ("x86".equals(TARGET) ? " [X86]" : " [A32]");
     interface Actions {

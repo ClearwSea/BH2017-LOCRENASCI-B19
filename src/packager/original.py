@@ -36,15 +36,16 @@ def load_config(path):
 
 
 def build(config, reuse_data=None, resume=False):
-    from . import audio, fuka_compat, memorial_arena, native, quick_duty, resources, runtime_data, supplements, video
+    from . import audio, fuka_compat, memorial_arena, native, prebuilt_host, quick_duty, resources, runtime_data, supplements, video
     from .assemble import compile_host, announcement_prefab, run_command
     from .apk_format import build as compose
     abi = config.get('abi', 'armeabi-v7a')
     if abi not in ('armeabi-v7a', 'x86'):
         raise BuildError('Unknown Android ABI')
     x86 = abi == 'x86'
+    use_prebuilt = prebuilt_host.available(abi)
     work = config['work_dir']
-    if os.name == 'nt':
+    if os.name == 'nt' and not use_prebuilt:
         from .windows_paths import prepare
         prepare(config['tools_root'])
     if resume:
@@ -141,6 +142,8 @@ def build(config, reuse_data=None, resume=False):
         stage('bq-shield-hit-compat', lambda: bq_shield.apply(work))
         from . import extra_modes
         stage('extra-story-levels', lambda: extra_modes.prepare(work, config['client24']))
+        from . import social_armada_overlay
+        stage('social-armada-resources', lambda: social_armada_overlay.prepare_resources(work))
         stage('resource-packs', lambda: resources.pack(work / 'resources', work / 'embedded'))
         from . import signin_overlay
         stage('signin-recovery', lambda: signin_overlay.apply(work))
@@ -156,11 +159,21 @@ def build(config, reuse_data=None, resume=False):
             from . import fast_mode
             stage('arm-fast-mode', lambda: fast_mode.install_arm(work / 'native/libil2cpp.so'))
         stage('extra-story-modes', lambda: extra_modes.install(work))
+        stage('social-armada-overlay', lambda: social_armada_overlay.install(work))
         stage('runtime-capabilities', lambda: runtime_data.finish(work / 'runtime', work / 'native/libil2cpp.so',
             work / 'embedded/client-resources.json', work / 'runtime.zip'))
-        stage('android-compile', lambda: str(compile_host(config, work, supplemental_root / 'images/launcher/hero-bg.png')[0]))
-        hosts = sorted(work.glob('android-host*/app/build/outputs/apk/debug/app-debug.apk'))
-        host = hosts[-1]
+        def _prepare_host():
+            if use_prebuilt:
+                receipt['host_mode'] = 'prebuilt'
+                return prebuilt_host.assemble(work, abi, supplemental_root / 'images/launcher/hero-bg.png')['host']
+            receipt['host_mode'] = 'source'
+            return str(compile_host(config, work, supplemental_root / 'images/launcher/hero-bg.png')[0])
+        host_path = stage('android-compile', _prepare_host)
+        if use_prebuilt:
+            host = Path(host_path) if host_path else work / 'prebuilt-host.apk'
+        else:
+            hosts = sorted(work.glob('android-host*/app/build/outputs/apk/debug/app-debug.apk'))
+            host = hosts[-1]
         prefab = work / 'announcement.prefab'
         stage('announcement-layout', lambda: str(announcement_prefab(config, work)))
         from . import shop_art

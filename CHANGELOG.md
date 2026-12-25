@@ -1,6 +1,13 @@
 > 更新日志由Agent自动生成
 > 打包器并未同整包进行完善验收，如有BUG请提交反馈
 
+## B19-V0.5.2 · 2026-12-25
+
+- 新增本地拟真好友与家园社交（40 名独立 UID 好友池、50 组早期崩三风格昵称、申请自动通过、建筑/训练帮助、回访记录、助战冷却与深渊客串）。
+- 开放舰团基础系统、保税仓库、委托回收、独立「舰团终端」商店（迁出 `角色碎片` 至 `shop_type=10`）、三频道本地/AI 聊天（含 GM `聊天AI` 页签与离线兜底）、舰团 Boss 入侵、矩阵探索、Boss Rush（深层战场，修复试用缺装与缺失增益资源卡加载）、7 条真实社交任务联动及师徒防卡兜底。
+- Added offline simulated Friends & Island, Armada basics, Bonded Warehouse, Consigned Orders, standalone Armada Terminal shop, three-channel local/AI chat with GM tab, Armada Boss, Matrix Exploration, Boss Rush (fixing missing trial gear and buff loading hangs), 7 social missions, and Mentor offline guards.
+- 打包器 / Builder V1.1.2+（预编译宿主） · 补充包 / Supplements V0.3.3
+
 ## B19-V0.5.0 · 2026-12-20
 
 - 开放卡莲幻想 VII 空间挑战的 48 个关卡，返回地图可查看奖励明细。补齐外传难度、隐藏关卡、每日探索和每周轮换，修复狂暴模式不生效的问题。

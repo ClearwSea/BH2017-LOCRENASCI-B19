@@ -289,6 +289,37 @@ UPDATE_CONTENT_V050 = (
 )
 
 
+UPDATE_CONTENT_V052 = (
+    '<color=#FF4040FF>当前版本为V0.5.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '\n'
+    '<color=#00C3FFFF>本次修复与改进</color>\n'
+    '1.\xa0<color=#FF4040FF>新增</color>本地拟真<b>好友与家园社交</b>。保留2名锁定初始好友，扩充至40名独立UID拟真好友池（符合早期崩三风格的50组昵称）；支持申请延迟自动通过、每日主动申请、按原表消耗帮助修建筑/训练、每日回访记录、1小时助战冷却及深渊偶遇好友客串。\n'
+    '2.\xa0<color=#FF4040FF>开放</color><b>舰团系统</b>。包含创建舰团、成员列表与战力显示、建设管理（通讯中枢/保税仓库/委托回收/矩阵探索/Boss入侵），以及舰团系统通知邮件与原生邮箱历史回放。\n'
+    '3.\xa0<color=#FF4040FF>新增</color><b>保税仓库与委托回收</b>。支持发布/取消物资需求、45秒拟真自动满足与领取冷却、赠送队友需求、委托提交与舰团奖池贡献同步；修复原生委托进度下溢与奖池缺失物品引发的报错。\n'
+    '4.\xa0<color=#FF4040FF>新增</color>独立<b>「舰团终端」商店</b>（免入团开放，每日04:00刷新限购），并修复原「角色碎片」商店类型冲突。GM面板「改商店」新增舰团终端货架，支持实时替换槽位。\n'
+    '5.\xa0<color=#FF4040FF>开放</color><b>三频道本地/AI聊天</b>（舰团/世界房间号/好友私聊），支持多消息防抖合并、在途打断与历史分享摘要回放。GM面板新增<b>「聊天AI」</b>页签，可自由开关、切换人设与思考档位，也可全程离线使用。\n'
+    '6.\xa0<color=#FF4040FF>开放</color><b>舰团Boss入侵</b>与<b>矩阵探索</b>。补齐Boss配置与关卡脚本，支持开战、伤害排行与击杀领奖；矩阵探索接入真实关卡表与探索值结算。\n'
+    '7.\xa0<color=#FF4040FF>开放</color><b>Boss Rush（深层战场）</b>三套主题关卡（风之战场/崩坏战场/机械战场），统一使用平坦竞技场避免怪物刷出视野；修复部分试用角色缺装导致的备战报错及缺失增益资源导致的卡加载问题。GM面板「深渊与战场」新增<b>「Boss Rush」</b>子页签。\n'
+    '8.\xa0<color=#FF4040FF>新增</color>舰团/好友<b>任务联动</b>与<b>师徒防卡</b>。接入7条真实1.9社交任务（不含阻断养成的师徒任务），师徒5个子页签均提供离线安全兜底与空态提示。\n'
+    '\n'
+    '<color=#00C3FFFF>温馨提示</color>\n'
+    '三频道聊天默认采用本地模拟规则。如填写API Key启用生成式模型回复，内容由模型生成，请注意甄别；KEY仅保存于本机私有文件并直连所填API提供商，不写入存档，也不随构建包分发。\n'
+    '\n'
+    'Boss Rush角色栏中的<color=#00C3FFFF>「即将加入」</color>倒计时为1.9原生试用解锁机制（开局开放7名，其余每20小时解锁1名）。未选择的增益槽位保持空置以确保正常进图，避免原包缺失的增益资源导致卡加载。\n'
+    '\n'
+    '按北京时间，舰团终端限购、好友主动申请、委托次数与舰团Boss次数均于<color=#00C3FFFF>每日04:00</color>刷新。\n'
+    '\n'
+    '<color=#00C3FFFF>更新提示</color>\n'
+    '请使用V1.1.2及以上版本打包器，导入B19-V0.5.2构建主包，选择V0.3.3配套补充资源包重新构建APK。覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
+    '\n'
+    '<color=#00C3FFFF>问题反馈</color>\n'
+    '如遇异常，请提交issue，并尽可能提供启动页完整版本号、手机型号或模拟器版本、页面/关卡名称、操作步骤及报错截图。涉及存档的问题，请同时保留出错时的存档，方便复现与排查，感谢。\n'
+    '\n'
+    '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
+    '鸣谢 Hssssssssi，以及各位AI。'
+)
+
+
 def response(name, account, values=None, *, account_path=None):
     if name not in HANDLED_REQUESTS:
         return None
@@ -440,6 +471,12 @@ def response(name, account, values=None, *, account_path=None):
         title_button="更新公告V0.5.0", title="", event_date_str="", content=UPDATE_CONTENT_V050,
         banner_path="Server19/Announcement/Update", mark=0,
         begin_time=1767225600, end_time=2145916800, update_time=1797696000,
+    ) for show_type in (0, 1)]
+    announcements += [dict(
+        id=201931 + show_type, type=show_type, weight=115,
+        title_button="更新公告V0.5.2", title="", event_date_str="", content=UPDATE_CONTENT_V052,
+        banner_path="Server19/Announcement/Update", mark=0,
+        begin_time=1767225600, end_time=2145916800, update_time=1798156800,
     ) for show_type in (0, 1)]
     bulletins = announcements + [banner_standard, banner_ziyuan]
     whole = int((values or {}).get("type", 1)) in (0, 1)
