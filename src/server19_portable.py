@@ -67,6 +67,8 @@ def configure(data_directory):
         server19_befall.configure_battle()
         import server19_material_training
         server19_material_training.configure_battle()
+        import server19_bossrush
+        server19_bossrush.configure_battle()
         server19_config_cache.install(stage)
         server19_gacha_cache.install(stage)
         import server19_request_cost

@@ -13,7 +13,9 @@ from pathlib import Path
 import random
 import time
 
+import server19_armada_boss as armada_boss
 import server19_armada_economy as economy
+import server19_armada_rogue as armada_rogue
 import server19_business_clock as clock
 import server19_friend_pool as friend_pool
 import server19_friends as friends
@@ -174,7 +176,7 @@ HANDLED_REQUESTS = frozenset((
     "MoveArmadaCabinReq",
     "ArmadaSendMailReq",
     "GetMailDataReq",
-)) | economy.ECONOMY_REQUESTS
+)) | economy.ECONOMY_REQUESTS | armada_boss.BOSS_REQUESTS | armada_rogue.ROGUE_REQUESTS
 
 MUTATION_REQUESTS = frozenset((
     "CreateArmadaReq",
@@ -193,7 +195,7 @@ MUTATION_REQUESTS = frozenset((
     "CancelLevelUpArmadaCabinReq",
     "MoveArmadaCabinReq",
     "ArmadaSendMailReq",
-)) | economy.ECONOMY_MUTATION_REQUESTS
+)) | economy.ECONOMY_MUTATION_REQUESTS | armada_boss.BOSS_MUTATION_REQUESTS | armada_rogue.ROGUE_MUTATION_REQUESTS
 
 # Verified compact fallbacks from B19 client-resources.zip.
 _FALLBACK_ARMADA_DATA = {
@@ -598,7 +600,9 @@ def _armada_data_packet(account, *, now=None):
         "last_mail_time": int(state.get("last_mail_time", 0) or 0),
     }
     if status in (STATUS_CHOOSE_CONTACT, STATUS_JOINED) and isinstance(state.get("armada"), dict):
-        payload["armada"] = deepcopy(state["armada"])
+        armada_copy = deepcopy(state["armada"])
+        armada_copy.pop("boss_state", None)
+        payload["armada"] = armada_copy
     return "GetArmadaDataRsp", payload
 
 
@@ -646,6 +650,35 @@ def _mail_list_packet(account):
 
 
 def notification_snapshot(account, command=None, *, now=None):
+    if command in armada_rogue.ROGUE_MUTATION_REQUESTS:
+        state = _state(account)
+        r = armada_rogue._rogue_state(state, now=now)
+        packets = [
+            ("GetRogueStageDataRsp", armada_rogue._stage_data_packet(r)),
+            ("GetArmadaDiscoveryRsp", armada_rogue._discovery_packet(r, now=now)),
+        ]
+        if command == "RogueStageEndReq":
+            packets.append(("GetEquipmentDataRsp", {
+                "retcode": 0,
+                "material_list": deepcopy(account.get("material_list", [])),
+                "weapon_list": deepcopy(account.get("weapon_list", [])),
+                "stigmata_list": deepcopy(account.get("stigmata_list", [])),
+            }))
+        return packets
+    if command in armada_boss.BOSS_MUTATION_REQUESTS:
+        state = _state(account)
+        armada = state.get("armada")
+        packets = [_armada_data_packet(account, now=now)]
+        if isinstance(armada, dict):
+            packets.append(("GetArmadaStageRsp", armada_boss._stage_packet(state, now=now)))
+        packets.append(("GetMainDataRsp", {"retcode": 0, **deepcopy(account.get("main", {}))}))
+        packets.append(("GetEquipmentDataRsp", {
+            "retcode": 0,
+            "material_list": deepcopy(account.get("material_list", [])),
+            "weapon_list": deepcopy(account.get("weapon_list", [])),
+            "stigmata_list": deepcopy(account.get("stigmata_list", [])),
+        }))
+        return packets
     if command in economy.ECONOMY_MUTATION_REQUESTS:
         state = _state(account)
         packets = [_armada_data_packet(account, now=now)]
@@ -672,6 +705,12 @@ def _handle(name, account, values, *, now=None):
 
     if name in economy.ECONOMY_REQUESTS:
         return economy.handle(name, account, state, values, now=now)
+
+    if name in armada_boss.BOSS_REQUESTS:
+        return armada_boss.handle(name, account, state, values, is_manager=_is_manager(armada), now=now)
+
+    if name in armada_rogue.ROGUE_REQUESTS:
+        return armada_rogue.handle(name, account, state, values, now=now)
 
     if name == "GetArmadaDataReq":
         return _armada_data_packet(account, now=now), changed

@@ -320,7 +320,9 @@ def mission_snapshot(account):
                **({"progress": 1} if identity in receipted else {})}
               for identity in runtime.get("claimed_ids", [])]
     import server19_extra_achievements as extra_achievements
+    import server19_social_missions as social_missions
     result["mission_list"] = (closed + duty.mission_rows(account)
+                              + social_missions.mission_rows(account)
                               + extra_achievements.mission_rows(account)
                               + achievement.achievement_rows(account)
                               + result["mission_list"])
@@ -363,6 +365,10 @@ def _claim(account, values):
     daily = duty.claim_daily(account, mission_id)
     if daily is not None:
         return daily
+    import server19_social_missions as social_missions
+    social = social_missions.claim(account, mission_id)
+    if social is not None:
+        return social
     ach = achievement.claim_achievement(account, mission_id)
     if ach is not None:
         return ach

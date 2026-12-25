@@ -14,9 +14,9 @@ final class GmBattleTab {
     private final GmData data;
     private final GmArtwork art;
     private final FrameLayout content;
-    private final TextView[] tabs=new TextView[3];
+    private final TextView[] tabs=new TextView[4];
     private final TextView locked, practice;
-    private final View abyss, arena, interaction;
+    private final View abyss, arena, interaction, bossRush;
     private int mode;
     private static final String[] BOSSES={"帕凡提","教父军团","卡莲","绯狱丸","RPC-6626","阿湿波","地藏御魂","被诅咒的英魂","影骑士·月轮"};
     GmBattleTab(GmUi ui,GmData data,GmArtwork art) {
@@ -27,13 +27,15 @@ final class GmBattleTab {
         ui.add(bar,tabs[0],-2,25); ui.gap(bar,3); ui.add(bar,tabs[1],-2,25);
         tabs[2]=ui.button("深渊互动",()->select(2));
         ui.gap(bar,3); ui.add(bar,tabs[2],-2,25);
+        tabs[3]=ui.button("Boss Rush",()->select(3));
+        ui.gap(bar,3); ui.add(bar,tabs[3],-2,25);
         ui.spring(bar);
         practice=ui.button("模拟挑战",this::choosePractice);
         ui.add(bar,practice,-2,25);
         content=new FrameLayout(ui.activity); ui.weight(view,content,1);
-        abyss=abyss(); arena=new Arena().view; interaction=interaction();
+        abyss=abyss(); arena=new Arena().view; interaction=interaction(); bossRush=bossRushPanel();
         locked=ui.label("",14,GmUi.DIM); locked.setGravity(Gravity.CENTER);
-        for(View v:new View[]{abyss,arena,interaction,locked}) content.addView(v,new FrameLayout.LayoutParams(-1,-1));
+        for(View v:new View[]{abyss,arena,interaction,bossRush,locked}) content.addView(v,new FrameLayout.LayoutParams(-1,-1));
         data.observers.add(()->select(mode));
         select(0);
     }
@@ -44,6 +46,7 @@ final class GmBattleTab {
         abyss.setVisibility(loaded&&index==0?View.VISIBLE:View.GONE);
         arena.setVisibility(loaded&&index==1?View.VISIBLE:View.GONE);
         interaction.setVisibility(loaded&&index==2?View.VISIBLE:View.GONE);
+        bossRush.setVisibility(loaded&&index==3?View.VISIBLE:View.GONE);
         JSONObject arenaState=data.section("gameplay").optJSONObject("current_exboss");
         practice.setVisibility(index==1&&arenaState!=null?View.VISIBLE:View.GONE);
         if(arenaState!=null) {
@@ -111,6 +114,116 @@ final class GmBattleTab {
             }
         });
         return panel;
+    }
+
+    private View bossRushPanel() {
+        LinearLayout panel=ui.card(8);
+        LinearLayout head=ui.row();
+        TextView title=ui.title("Boss Rush（出击 · 活动）");
+        ui.add(head,title,-2,22); ui.spring(head);
+        TextView modeAll=ui.button("全部显示",()->bossRushOp("mode","mode","all","selected",25001,"已切换为全部开放"));
+        TextView resetBtn=ui.button("重置今日次数",()->bossRushOp("reset","mode","all","selected",25001,"已重置今日 Boss Rush 次数"));
+        ui.add(head,modeAll,-2,25); ui.gap(head,5); ui.add(head,resetBtn,-2,25);
+        ui.add(panel,head,-1,26); ui.gap(panel,4);
+        LinearLayout list=ui.col();
+        ScrollView scroll=new ScrollView(ui.activity);
+        scroll.addView(list,new FrameLayout.LayoutParams(-1,-2));
+        ui.weight(panel,scroll,1);
+        TextView hint=ui.label("三套主题关卡已接入「出击 → 活动」；增益方案持久化于本地存档。",10,GmUi.DIM);
+        ui.add(panel,hint,-1,18);
+
+        Runnable render=()->{
+            list.removeAllViews();
+            JSONObject br=data.section("gameplay").optJSONObject("bossrush");
+            if(br==null) {
+                ui.add(list,ui.label("等待读取 Boss Rush 状态...",12,GmUi.DIM),-1,28);
+                return;
+            }
+            String modeVal=br.optString("mode","all");
+            int selectedAid=br.optInt("selected",25001);
+            ui.style(modeAll,"all".equals(modeVal));
+            JSONArray items=br.optJSONArray("items");
+            if(items==null) return;
+            for(int i=0;i<items.length();i++) {
+                JSONObject it=items.optJSONObject(i);
+                if(it==null) continue;
+                int aid=it.optInt("activity_id");
+                String nm=it.optString("title",Integer.toString(aid));
+                int wins=it.optInt("wins");
+                int lim=it.optInt("limit",3);
+                boolean open=it.optBoolean("open");
+                LinearLayout row=ui.row();
+                row.setBackground(ui.shape(GmUi.FIELD,open?0xff3c7f99:GmUi.BORDER,7));
+                ui.pad(row,5);
+                LinearLayout info=ui.col();
+                ui.add(info,ui.label(nm+" · "+it.optInt("stage_id"),12,GmUi.TEXT),-1,16);
+                ui.add(info,ui.label("今日 "+wins+"/"+lim+(open?" · 已开放":" · 已隐藏"),10,open?0xff6ce9b6:GmUi.DIM),-1,14);
+                ui.weight(row,info,1);
+                TextView only=ui.button("仅显示此关",()->bossRushOp("mode","mode","single","selected",aid,"已仅显示 "+nm));
+                ui.style(only,"single".equals(modeVal)&&selectedAid==aid);
+                ui.add(row,only,-2,24); ui.gap(row,4);
+                TextView pick=ui.button("选增益",()->showBossRushBuffs(it));
+                ui.add(row,pick,-2,24);
+                ui.add(list,row,-1,40); ui.gap(list,3);
+            }
+        };
+        data.observers.add(render);
+        render.run();
+        return panel;
+    }
+
+    private void showBossRushBuffs(JSONObject item) {
+        JSONArray pools=item.optJSONArray("pools");
+        if(pools==null||pools.length()==0) { ui.toast("暂无可用增益池"); return; }
+        int aid=item.optInt("activity_id");
+        String[] poolNames=new String[pools.length()];
+        for(int i=0;i<pools.length();i++) {
+            JSONObject p=pools.optJSONObject(i);
+            int chosen=p.optInt("chosen");
+            String cName="未选择";
+            JSONArray opts=p.optJSONArray("options");
+            if(opts!=null) for(int j=0;j<opts.length();j++) {
+                JSONObject o=opts.optJSONObject(j);
+                if(o.optInt("id")==chosen) cName=o.optString("name");
+            }
+            poolNames[i]="槽位 "+(i+1)+"（当前："+cName+"）";
+        }
+        new AlertDialog.Builder(ui.activity)
+            .setTitle(item.optString("title")+" · 选择增益槽位")
+            .setItems(poolNames,(d,idx)->{
+                JSONObject p=pools.optJSONObject(idx);
+                if(p==null) return;
+                int pid=p.optInt("pool_id");
+                JSONArray opts=p.optJSONArray("options");
+                if(opts==null||opts.length()==0) return;
+                String[] labels=new String[opts.length()];
+                int[] ids=new int[opts.length()];
+                int cur=0;
+                for(int j=0;j<opts.length();j++) {
+                    JSONObject o=opts.optJSONObject(j);
+                    ids[j]=o.optInt("id");
+                    labels[j]=o.optString("name")+" — "+o.optString("desc");
+                    if(ids[j]==p.optInt("chosen")) cur=j;
+                }
+                new AlertDialog.Builder(ui.activity)
+                    .setTitle("槽位 "+(idx+1)+" 增益")
+                    .setSingleChoiceItems(labels,cur,(dd,which)->{
+                        dd.dismiss();
+                        data.commands.send(
+                            GmCommands.command("bossrush_op","operation","buff","activity_id",aid,"pool_id",pid,"buff_id",ids[which]),
+                            reply->applied(reply,"已保存增益："+labels[which].split(" — ")[0]));
+                    })
+                    .setNegativeButton("取消",null)
+                    .show();
+            })
+            .setNegativeButton("关闭",null)
+            .show();
+    }
+
+    private void bossRushOp(String op,String k1,Object v1,String k2,Object v2,String toast) {
+        data.commands.send(
+            GmCommands.command("bossrush_op","operation",op,k1,v1,k2,v2),
+            reply->applied(reply,toast));
     }
 
     private View abyss() {

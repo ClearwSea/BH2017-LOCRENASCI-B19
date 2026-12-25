@@ -87,6 +87,10 @@ def response(request_name, account=None, request_values=None, *, account_path=No
     import server19_material_training as training
     training_ids = set(training.STAGE_ACTIVITY) if (account or {}).get('main', {}).get('level', 1) >= 15 else set()
     configs.extend(row for row in stage._table('stagedata_main') if row['levelId'] in training_ids)
+    import server19_bossrush as bossrush
+    bossrush_ids = set(bossrush.STAGE_CONFIGS) if (account or {}).get('main', {}).get('level', 1) >= 15 else set()
+    if bossrush_ids:
+        configs.extend(bossrush.STAGE_CONFIGS[sid] for sid in sorted(bossrush_ids))
     by_id = {row["levelId"]: row for row in configs}
     if len(by_id) != len(configs):
         raise ValueError("Duplicate ordinary story display stage")
@@ -97,7 +101,7 @@ def response(request_name, account=None, request_values=None, *, account_path=No
             return "GetStageDropDisplayRsp", {"retcode": 1}
     else:
         selected = sorted(row["levelId"] for row in configs
-                          if row.get("chapterId") == INITIAL_CHAPTER_ID or row["levelId"] in befall or row['levelId'] in training_ids)
+                          if row.get("chapterId") == INITIAL_CHAPTER_ID or row["levelId"] in befall or row['levelId'] in training_ids or row['levelId'] in bossrush_ids)
         if not selected:
             raise ValueError("Initial chapter has no authored stage display")
     return "GetStageDropDisplayRsp", {

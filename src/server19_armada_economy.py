@@ -620,6 +620,11 @@ def handle(name: str, account: dict, state: dict, values: dict, *, now: int | No
         cs["progress"] = max(1, int(cs.get("progress", 1) or 1)) + credit
         cs["finish_order_times"] = int(cs.get("finish_order_times", 0)) + 1
         cs["armada_finish_times"] = int(cs.get("armada_finish_times", 0)) + 1
+        try:
+            import server19_social_missions as social_missions
+            social_missions.note_event(account, "consign_finish")
+        except Exception:
+            pass
 
         # Add Armada popularity alongside fund.
         brief = armada["brief"]
