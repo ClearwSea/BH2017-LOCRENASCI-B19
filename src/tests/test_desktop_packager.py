@@ -63,13 +63,27 @@ class DesktopPackagerTests(unittest.TestCase):
             'keystore': '',
         }
 
+    @patch('packager.prebuilt_host.available', return_value=True)
+    @patch('packager.windows_paths.inventory')
+    def test_prebuilt_hosts_skip_source_dependency_inventory(self, inventory, available):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            settings = self._valid_fixture(root)
+            settings['abi'] = 'all'
+            checked = check(settings)
+            self.assertEqual(checked['client19'], (root / 'c19.apk').resolve())
+            self.assertEqual({c.args[0] for c in available.call_args_list}, {'armeabi-v7a', 'x86'})
+            inventory.assert_not_called()
+
+    @patch('packager.prebuilt_host.available', return_value=False)
     @patch('packager.windows_paths.inventory', return_value={'caches/sample.jar': hashlib.sha256(b'x').hexdigest()})
-    def test_check_accepts_valid_inputs_and_rejects_bad_archives(self, inventory):
+    def test_check_accepts_valid_inputs_and_rejects_bad_archives(self, inventory, available):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             settings = self._valid_fixture(root)
             checked = check(settings)
             self.assertEqual(checked['client19'], (root / 'c19.apk').resolve())
+            available.assert_called_with('armeabi-v7a')
             if os.name == 'nt':
                 inventory.assert_called()
                 (root / 'tools/android/gradle-user/caches/sample.jar').write_bytes(b'corrupt')

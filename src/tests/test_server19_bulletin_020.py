@@ -116,7 +116,7 @@ APPROVED_V031 = (
 
 
 APPROVED_V033 = (
-    '<color=#FF4040FF>当前版本为V0.3.3</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
+    '<color=#FF4040FF>该公告面向V0.3.3</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\xa0<color=#FF4040FF>尝试修复</color> <b>七日登录奖励及月签到卡死问题</b>。修复部分情况下领取签到奖励后持续加载、点击领取无响应或无法进入舰桥的问题。\n'
@@ -225,6 +225,21 @@ class Bulletin020Test(unittest.TestCase):
         self.assertEqual(bulletin.UPDATE_CONTENT_V017.count('问题反馈'), 1)
         self.assertEqual(bulletin.UPDATE_CONTENT_V017.count('GITHUB/ClearwSea'), 1)
 
+    def test_v053_copy_and_both_ids(self):
+        _, rsp = bulletin.response('GetBulletinReq', {}, {'type': 2, 'bulletin_id_list': [201941, 201942]})
+        rows = rsp['bulletin_list']
+        self.assertEqual([(r['id'], r['type']) for r in rows], [(201941, 0), (201942, 1)])
+        for row in rows:
+            body = row['content']
+            self.assertTrue(body.startswith('<color=#FF4040FF>当前版本为V0.5.3</color>'))
+            items = [s for s in body.splitlines() if s[:1].isdigit()]
+            self.assertEqual([s[:3] for s in items], [str(i) + '.\u00a0' for i in range(1, 10)])
+            self.assertTrue(items[0].endswith('机械战场均可反复练习。'))
+            self.assertEqual(items[-1], '9.\u00a0因部分原因，<color=#FF4040FF>更改</color>了<b>应用图标和名称</b>。')
+            self.assertIn('导入B19-V0.5.3构建主包，选择V0.5.3配套补充资源包', body)
+            self.assertEqual(body[body.index('问题反馈'):],
+                             bulletin.UPDATE_CONTENT_V052[bulletin.UPDATE_CONTENT_V052.index('问题反馈'):])
+
     def test_specific_id_fetch(self):
         _, result = bulletin.response('GetBulletinReq', {},
                                       {'type': 2, 'bulletin_id_list': [201871, 201872]})
@@ -254,17 +269,22 @@ class Bulletin020Test(unittest.TestCase):
                 self.assertIn('该公告面向V0.4.5', v045['content'])
                 v050 = next(row for row in updates if row['title_button'] == '更新公告V0.5.0')
                 self.assertGreater(v050['update_time'], v045['update_time'])
-                self.assertIn('当前版本为V0.5.0', v050['content'])
+                self.assertIn('该公告面向V0.5.0', v050['content'])
                 self.assertIn('9.\u00a0<color=#FF4040FF>修复</color>女武神·强袭', v050['content'])
                 self.assertIn('10.\u00a0<color=#FF4040FF>修复</color>凯旋「爆发斩击」、紫苑「真身击破」', v050['content'])
                 self.assertIn('「技能一键满级」', v050['content'])
                 v052 = next(row for row in updates if row['title_button'] == '更新公告V0.5.2')
                 self.assertGreater(v052['update_time'], v050['update_time'])
-                self.assertIn('当前版本为V0.5.2', v052['content'])
+                self.assertIn('该公告面向V0.5.2', v052['content'])
                 self.assertIn('V1.1.2及以上版本打包器', v052['content'])
                 self.assertNotIn('顶部栏丢失', v052['content'])
                 self.assertNotIn('好友羁绊图标', v052['content'])
-                expected = ['更新公告V0.5.2', '更新公告V0.5.0', '更新公告V0.4.5', '更新公告V0.4.2', '更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
+                v053 = next(row for row in updates if row['title_button'] == '更新公告V0.5.3')
+                self.assertGreater(v053['update_time'], v052['update_time'])
+                self.assertEqual(v053['weight'], 116)
+                self.assertEqual([row['title_button'] for row in updates if '当前版本为' in row['content']],
+                                 ['更新公告V0.5.3'])
+                expected = ['更新公告V0.5.3', '更新公告V0.5.2', '更新公告V0.5.0', '更新公告V0.4.5', '更新公告V0.4.2', '更新公告V0.4.0', '更新公告V0.3.3', '更新公告V0.3.2', '更新公告V0.3.1', '更新公告V0.3.0-r1', '更新公告V0.3.0', '更新公告V0.2.1', '更新公告V0.2.0-r1',
                             '更新公告V0.2.0', '更新公告V0.1.7',
                             '更新公告V0.1.6', '更新公告V0.1.5', '更新公告V0.1.4',
                             '更新公告V0.1.3', '更新公告V0.1.2']

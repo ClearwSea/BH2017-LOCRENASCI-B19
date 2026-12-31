@@ -21,10 +21,7 @@ level.leveldata = {
         born = "AreaD_P (20)",
         hpRatio = 1.0,
 
-        preloadunique = {
-            {27},
-            {25},
-        },
+        preloadunique = {{27}},
         preloads = {
             {"Func", "stage_Init"},
         },
@@ -60,19 +57,35 @@ level.leveldata = {
                 },
             },
             {"wait_die"},
-            -- Wave 3: Godfather Titan
+            -- Transition without charging the player for stage loading.
+            {"count_pause"},
+            {"remove_all_barrier"},
+            {"force_section_end", nextSectionName = "section_2"},
+        },
+    },
+
+    -- The giant's feet belong below the platform. Reuse the dedicated
+    -- 1.9 boss arena and point layout, keeping the same battle and timer.
+    section_2 = {
+        stage = "ME_Inside_Platform_Boss",
+        born = "Spawn12",
+        preloadunique = {{25}},
+        waves = {
             {"boss_alert"},
-            {"BossTitan", 1, "AreaD_P (7)", uniqueID = 25, name = "BossFinal",
+            {"BossTitan", 1, "BossBorn", uniqueID = 25, name = "BossFinal", checkOutsideWall = false,
                 HpTrigger = {
                     {
                         threshold = 0.5,
                         triggerEvent = {
-                            {"HPMedic", num = 1, target_monster = "BossFinal"},
-                            {"SPMedic", num = 2, target_monster = "BossFinal"},
+                            {"HPMedic", num = 1, target_point = "Spawn10", drop_anim = true},
+                            {"SPMedic", num = 2, target_point = "Spawn10", drop_anim = true},
                         },
                     },
                 },
             },
+            {"set_camera_focus", target = "BossFinal"},
+            {"set_camera_ratio", 1.1},
+            {"count_begin"},
             {"lastKillCamera"},
             {"wait_die"},
             {"count_stop"},

@@ -202,9 +202,8 @@ def _handle(name, account, values):
         if name in cooking.REQUESTS:
             return _COOKING.handle(account, values, time.time())
     if name == 'TakeServantCollectRewardReq':
-        # The historical passive collection reward schedule is not recovered.
-        # Preserve this missing feature rather than acknowledge a fake claim.
-        return {'retcode': 1}
+        from server19_sakura_servant import collect
+        return collect(account, _CATALOG, time.time())
     if name == 'AddServantExpReq':
         from server19_sakura_servant import add_exp
         return add_exp(account, values, _CATALOG)
@@ -382,7 +381,7 @@ def commission_snapshot(name, account, *, account_path=None):
         stage._save(path, before, current)
         stage._sync(account, current)
     packets = []
-    if name == 'AddServantExpReq':
+    if name in ('AddServantExpReq', 'TakeServantCollectRewardReq'):
         # Native MainStubPage80898 refreshes servant UI only for data_type=6.
         # Full data_type=0 updates cached values but leaves detail/skills stale.
         world = account['openworld_data']
@@ -391,7 +390,7 @@ def commission_snapshot(name, account, *, account_path=None):
             next_servant_collect_time=world.get('next_servant_collect_time', 0))))
     elif name in commissions.REQUESTS or name in cooking.REQUESTS or name == 'TakeOpenworldStoryRewardReq':
         packets.append(('GetOpenworldRsp', dict(deepcopy(account['openworld_data']), retcode=0, data_type=0)))
-    if notices or name in ('AddServantExpReq', 'EatOpenworldCookReq', 'ChooseOpenworldQuestReq', 'RefreshOpenworldQuestReq',
+    if notices or name in ('AddServantExpReq', 'TakeServantCollectRewardReq', 'EatOpenworldCookReq', 'ChooseOpenworldQuestReq', 'RefreshOpenworldQuestReq',
                            'TakeOpenworldQuestRewardReq', 'TakeOpenworldKeyQuestRewardReq'):
         packets.extend(reward_snapshot(account))
     packets.extend(('OpenworldQuestSettleNotify', row) for row in notices)

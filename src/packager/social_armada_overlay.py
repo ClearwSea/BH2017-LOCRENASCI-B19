@@ -1,4 +1,4 @@
-"""Install B19-V0.5.2 social, armada, boss rush, mentor, and terminal overlays.
+"""Install B19-V0.5.3 social, armada, boss rush, mentor, and terminal overlays.
 
 Applies the production patches without any MagicHand observation hooks:
   - prepare_resources(work) runs right before resource-packs.
@@ -29,6 +29,7 @@ RUNTIME_MODULES = (
     'server19_armada_economy.py',
     'server19_armada_chat.py',
     'server19_bossrush.py',
+    'server19_bossrush_practice.py',
     'server19_social_missions.py',
     'server19_mentor.py',
     'server19_missions.py',
@@ -186,6 +187,7 @@ def _patch_stagedata_main(raw):
             'unlockPlayerLevel': 15,
             'preLevelID': [0],
             'displayTitle': title,
+            'RecordLevelType': 2,  # 1.9 LevelRecordType.FastTime, per stagedata_activity
             'displayDetail': detail,
             'briefPicPath': brief_pic,
             'detailPicPath': detail_pic,
@@ -635,9 +637,38 @@ def _patch_stage(raw):
         '            _br.record_win(account, stage_id)\n',
         'stage_bossrush_record_win',
     )
+    return _patch_bossrush_stage(t).encode("utf-8")
+
+
+def _patch_bossrush_stage(t):
+    # Formal Boss Rush charges stamina at Begin, but spends a daily slot only
+    # on a committed win. Native activity and Stage packets must agree even
+    # when a returning player has a stale lifetime Begin count.
+    t = _replace_once(
+        t, '    return spaces.visible_rows(rows)\n',
+        '    import server19_bossrush\n'
+        '    server19_bossrush.sync_stage_counts(account, rows)\n'
+        '    return spaces.visible_rows(rows)\n', 'bossrush_stage_list')
+    t = _replace_once(
+        t, '    spaces.refresh_attempts(account, now)\n',
+        '    spaces.refresh_attempts(account, now)\n'
+        '    import server19_bossrush\n'
+        '    server19_bossrush.sync_stage_counts(account, account.get("stage_list", []), now)\n',
+        'bossrush_day_rollover')
+    t = _replace_once(
+        t, '    if level.get("enter_times", 0) >= config["enterTimes"]:\n',
+        '    if stage_id not in _br.STAGE_ACTIVITY and level.get("enter_times", 0) >= config["enterTimes"]:\n',
+        'bossrush_skip_lifetime_limit')
+    t = _replace_once(
+        t, '    level["enter_times"] = _u32(level.get("enter_times", 0) + 1, "enter_times")\n',
+        '    if stage_id in _br.STAGE_ACTIVITY:\n'
+        '        _br.sync_stage_counts(account, [level])\n'
+        '    else:\n'
+        '        level["enter_times"] = _u32(level.get("enter_times", 0) + 1, "enter_times")\n',
+        'bossrush_begin_quota')
     if 'def _grant_drops(account, totals, *, signin=False):' not in t:
         raise BuildError('V0.5.0 _grant_drops(..., *, signin=False) missing')
-    return t.encode('utf-8')
+    return t
 
 
 def _patch_shop_py(raw):
@@ -723,6 +754,9 @@ def install(work):
         updated = fn(path.read_bytes())
         compile(updated.decode('utf-8'), name, 'exec')
         path.write_bytes(updated)
+
+    from . import bossrush_modes
+    bossrush_modes.install(runtime)
 
     sc_path = runtime / 'server19_shop_config.json'
     sc_path.write_bytes(_patch_shop_config(sc_path.read_bytes()))

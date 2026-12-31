@@ -53,7 +53,7 @@ GUI源码入口为`python -B launch_gui.py <套件目录>`；`src/tools/DesktopL
 
 每次构建在输出目录创建新的日期时间子目录，其中包含：
 
-- `崩坏3·2017 独立版.apk`。
+- 按所选架构生成 `B19-A32.apk` 或 `B19-X86.apk`。选择「全部构建」时会生成两份 APK。安装后应用名为「崩坏·2017」，卡莲图标由 V0.5.3 补充资源包提供。
 - `client-videos.zip`，与该APK配套。
 - `build-result.json`与本机构建配置。
 - `work/`中的中间文件、阶段日志及构建记录。

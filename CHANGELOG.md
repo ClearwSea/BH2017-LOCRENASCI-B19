@@ -1,6 +1,15 @@
 > 更新日志由Agent自动生成
 > 打包器并未同整包进行完善验收，如有BUG请提交反馈
 
+## B19-V0.5.3
+
+- 深层战场新增模拟挑战和战绩查询。修复崩坏战场剩余次数判断和机械战场天父的近战命中问题。
+- 修复樱色轮回紧急委托回村报错、绯玉丸材料收集失败和记忆战场卡莲十字架卡顿。修正 20 个紧急委托的奖励预览。
+- 因部分原因，更改了应用图标和名称。应用名改为「崩坏·2017」，请同时更新至 V0.5.3 补充资源包以使用卡莲图标。
+- Added Boss Rush practice and battle records. Fixed the Honkai arena entry limit and made the Mecha arena boss reachable with melee attacks.
+- Fixed errors on returning to the village during Sakura Samsara emergency requests, Higokumaru material collection failures, and freezes after Kallen deployed her cross in Memorial Arena. Corrected 20 emergency request reward previews.
+- Changed the app name to “崩坏·2017”. Use the V0.5.3 supplements for the new Kallen icon.
+
 ## B19-V0.5.2 · 2026-12-25
 
 - 新增本地拟真好友与家园社交（40 名独立 UID 好友池、50 组早期崩三风格昵称、申请自动通过、建筑/训练帮助、回访记录、助战冷却与深渊客串）。

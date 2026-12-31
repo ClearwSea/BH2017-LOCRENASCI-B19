@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 
-SRC = Path(r"G:\Temp-Plat\b7\19src\app\src")
+SRC = Path(__file__).resolve().parents[1]
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 

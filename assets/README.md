@@ -28,6 +28,10 @@ videos/Season_CG01_Final_mux.mp4
 
 V0.3.0 构建另需同版补充包内的迅羽及训练场内容清单、资源载荷和原生兼容增量。构建器核对完整清单、载荷和上版生成内容的前像；缺少、损坏或与输入不匹配时停止构建。载荷保存经实机验收的派生资源，并非宣称可逐项从原始 2.0 资源自动生成；来源和用途记录在载荷清单中。V0.2.1 补充包不能替代 V0.3.0 补充包。
 
+V0.5.3 补充包将 `images/launcher/app-icon.png` 更新为卡莲图标。主包负责将应用显示名设为「崩坏·2017」。如需同时更新名称和图标，请同时使用 V0.5.3 主包和补充包。
+
+The V0.5.3 supplements provide the Kallen icon at `images/launcher/app-icon.png`. The main package sets the app name to “崩坏·2017”. Use both V0.5.3 packages to update the name and icon together.
+
 可选的 `images/launcher/hero-bg.png` 用于启动页背景；旧补充包不含此文件时，启动页使用深色渐变背景。
 
 图鉴补充图片：`gallery/m134.png` 为 M134 武器图标（两档共用），`gallery/unavailable.png` 为两行文字“暂无资源\n占位显示”，用于缺失的琪亚娜·元旦及材料图片。旧的七图补充包需要补入这两张 PNG。

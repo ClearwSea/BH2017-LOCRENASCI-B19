@@ -252,7 +252,11 @@ class FriendsAndIslandTests(unittest.TestCase):
             _, lack = cabin.response("HelpFriendIslandReq", self.account,
                                      {"target_uid": target_with_event, "event_id": event_id}, account_path=self.account_path)
             self.assertEqual(lack["retcode"], cabin.HELP_MATERIAL_LACK)
-            self.account["material_list"] = [{"id": i, "num": 5} for i in range(4001, 4007)]
+            # The daily rotation also includes 4009 in the generated game table.
+            self.account["material_list"] = [
+                {"id": identity, "num": qty}
+                for identity, qty in cabin._parse_material_costs(ev_row["costMaterial"])
+            ]
         self.account["main"]["friends_point"] = cabin.FRIENDS_POINT_LIMIT - 5
         self._save_account()
 

@@ -16,6 +16,8 @@ _require_reference_mode(__name__)
 from pathlib import Path
 import argparse, hashlib, json, re, struct as st, zipfile
 
+from packager.apk_format import APP_ICON_FILES, APP_LABEL
+
 NONE = 0xffffffff
 ANDROID = 'http://schemas.android.com/apk/res/android'
 OLD = 'com.miHoYo.enterprise.NGHSoD'
@@ -96,7 +98,7 @@ class Manifest:
                     replacement=None
                     if name=='manifest' and key=='package': replacement=NEW
                     if (name=='application' or game_activity) and key=='label':
-                        replacement='崩坏3·2017 独立版'; c[pos+15]=3
+                        replacement=APP_LABEL; c[pos+15]=3
                     if key=='authorities' and text: replacement=text.replace(OLD,NEW)
                     if name=='uses-sdk' and key=='minSdkVersion': st.pack_into('<I',c,pos+16,24)
                     if name=='application' and key=='debuggable': st.pack_into('<I',c,pos+16,NONE)
@@ -141,7 +143,7 @@ class Manifest:
         body=b''.join(pool if st.unpack_from('<H',c)[0]==1 else resources if st.unpack_from('<H',c)[0]==0x180 else c for c in self.chunks)
         return st.pack('<HHI',3,8,len(body)+8)+body
 
-def build(game, host, native, output, embedded=None, announcement_prefab=None):
+def build(game, host, native, output, embedded=None, announcement_prefab=None, icon=None):
     # APK readers reject ZIP64; Python's conservative default switches at 2 GiB.
     zipfile.ZIP64_LIMIT = 0xFFFFFFFF
     assert not output.exists(), 'Do not overwrite a candidate'
@@ -153,6 +155,7 @@ def build(game, host, native, output, embedded=None, announcement_prefab=None):
         parsed=Manifest(raw);assert NEW in parsed.strings
         dex=[n for n in src.namelist() if re.fullmatch(r'classes\d*\.dex',n)]
         next_dex=max(int(re.search(r'\d+',n)[0]) if re.search(r'\d+',n) else 1 for n in dex)+1
+        icon_data = Path(icon).read_bytes() if icon else None
         written=set();added=[]
         for entry in src.infolist():
             n=entry.filename
@@ -161,6 +164,8 @@ def build(game, host, native, output, embedded=None, announcement_prefab=None):
             if announcement_prefab and n=='assets/bin/Data/b753f392eb85c9b4e9a3255042f9064a':
                 assert hashlib.sha256(payload).hexdigest()=='65dc6c7fff940b4bd9b7c9659dae1837b15d8692c7ce39bca8ae887f054d1ebb'
                 payload=announcement_prefab.read_bytes()
+            if icon_data is not None and n in APP_ICON_FILES:
+                payload = icon_data
             dst.writestr(entry,payload);written.add(n)
         for entry in wrapper.infolist():
             n=entry.filename
@@ -188,4 +193,5 @@ if __name__=='__main__':
     for name in ('game','host','native','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--embedded',type=Path)
     p.add_argument('--announcement-prefab',type=Path)
-    a=p.parse_args();build(a.game,a.host,a.native,a.output,a.embedded,a.announcement_prefab)
+    p.add_argument('--icon', type=Path, help='External launcher PNG from the supplements')
+    a=p.parse_args();build(a.game,a.host,a.native,a.output,a.embedded,a.announcement_prefab,icon=a.icon)

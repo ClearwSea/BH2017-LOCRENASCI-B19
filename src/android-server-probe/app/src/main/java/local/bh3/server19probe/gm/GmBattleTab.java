@@ -27,7 +27,7 @@ final class GmBattleTab {
         ui.add(bar,tabs[0],-2,25); ui.gap(bar,3); ui.add(bar,tabs[1],-2,25);
         tabs[2]=ui.button("深渊互动",()->select(2));
         ui.gap(bar,3); ui.add(bar,tabs[2],-2,25);
-        tabs[3]=ui.button("Boss Rush",()->select(3));
+        tabs[3]=ui.button("深层战场",()->select(3));
         ui.gap(bar,3); ui.add(bar,tabs[3],-2,25);
         ui.spring(bar);
         practice=ui.button("模拟挑战",this::choosePractice);
@@ -116,29 +116,68 @@ final class GmBattleTab {
         return panel;
     }
 
+    private void switchRush() {
+        JSONObject state=data.section("gameplay").optJSONObject("bossrush");
+        if(state==null) return;
+        boolean sim=state.optBoolean("practice");
+        new AlertDialog.Builder(ui.activity)
+            .setTitle(sim?"恢复深层战场正式挑战":"开启深层战场模拟挑战")
+            .setMessage((sim
+                ?"恢复正式增益、体力消耗和每日胜场限制。模拟战绩可查看至本次游戏结束。"
+                :"三关都可反复练习。模拟不扣体力、胜场和复活水晶，不发奖励，不推进任务。增益与战绩单独记录，重启后恢复正式模式。")
+                +"\n切换后请重新进入深层战场。")
+            .setNegativeButton("取消",null)
+            .setPositiveButton(sim?"恢复正式":"开启模拟",(d,w)->bossRushOp("practice","enabled",!sim,
+                "expected",sim,sim?"已恢复正式挑战，请重新进入战场":"模拟已开启，请重新进入战场"))
+            .show();
+    }
+
+    private void resetRush() {
+        new AlertDialog.Builder(ui.activity)
+            .setTitle("重置深层战场今日胜场")
+            .setMessage("三关正式挑战的今日胜场都会清零。已领取的首通奖励、通关进度和战绩均保留。")
+            .setNegativeButton("取消",null)
+            .setPositiveButton("重置",(d,w)->bossRushOp("reset","mode","all","selected",25001,"今日胜场已清零"))
+            .show();
+    }
+
     private View bossRushPanel() {
         LinearLayout panel=ui.card(8);
         LinearLayout head=ui.row();
-        TextView title=ui.title("Boss Rush（出击 · 活动）");
+        TextView title=ui.title("深层战场");
         ui.add(head,title,-2,22); ui.spring(head);
-        TextView modeAll=ui.button("全部显示",()->bossRushOp("mode","mode","all","selected",25001,"已切换为全部开放"));
-        TextView resetBtn=ui.button("重置今日次数",()->bossRushOp("reset","mode","all","selected",25001,"已重置今日 Boss Rush 次数"));
+        TextView toggle=ui.button("开启模拟",this::switchRush);
+        TextView modeAll=ui.button("全部显示",()->bossRushOp("mode","mode","all","selected",25001,"已显示全部战场"));
+        TextView resetBtn=ui.button("重置胜场",this::resetRush);
+        ui.add(head,toggle,-2,25); ui.gap(head,5);
         ui.add(head,modeAll,-2,25); ui.gap(head,5); ui.add(head,resetBtn,-2,25);
         ui.add(panel,head,-1,26); ui.gap(panel,4);
         LinearLayout list=ui.col();
         ScrollView scroll=new ScrollView(ui.activity);
         scroll.addView(list,new FrameLayout.LayoutParams(-1,-2));
         ui.weight(panel,scroll,1);
-        TextView hint=ui.label("三套主题关卡已接入「出击 → 活动」；增益方案持久化于本地存档。",10,GmUi.DIM);
-        ui.add(panel,hint,-1,18);
+        TextView hint=ui.label("",10,GmUi.DIM);
+        ui.add(panel,hint,-1,17);
 
         Runnable render=()->{
             list.removeAllViews();
             JSONObject br=data.section("gameplay").optJSONObject("bossrush");
             if(br==null) {
-                ui.add(list,ui.label("等待读取 Boss Rush 状态...",12,GmUi.DIM),-1,28);
+                ui.add(list,ui.label("正在读取深层战场",12,GmUi.DIM),-1,28);
                 return;
             }
+            boolean sim=br.optBoolean("practice");
+            boolean idle=!br.optBoolean("active");
+            title.setText(sim?"深层战场 · 模拟中":"深层战场 · 正式");
+            title.setTextColor(sim?0xffffda75:GmUi.TEXT);
+            toggle.setText(sim?"恢复正式":"开启模拟");
+            ui.style(toggle,sim);
+            ui.enabled(toggle,idle);
+            ui.enabled(resetBtn,idle&&!sim);
+            ui.enabled(modeAll,idle&&!sim);
+            hint.setText(!idle?"战斗中可以查看战绩，结束后可更改设置。":sim
+                ?"模拟不消耗体力或次数，不发奖励。重启后恢复正式模式。"
+                :"每日 04:00 重置胜场。战绩保留最快通关与最近 8 场。");
             String modeVal=br.optString("mode","all");
             int selectedAid=br.optInt("selected",25001);
             ui.style(modeAll,"all".equals(modeVal));
@@ -156,15 +195,21 @@ final class GmBattleTab {
                 row.setBackground(ui.shape(GmUi.FIELD,open?0xff3c7f99:GmUi.BORDER,7));
                 ui.pad(row,5);
                 LinearLayout info=ui.col();
-                ui.add(info,ui.label(nm+" · "+it.optInt("stage_id"),12,GmUi.TEXT),-1,16);
-                ui.add(info,ui.label("今日 "+wins+"/"+lim+(open?" · 已开放":" · 已隐藏"),10,open?0xff6ce9b6:GmUi.DIM),-1,14);
+                ui.add(info,ui.label(nm+"    最快 "+GmRushRecords.best(it,sim),12,GmUi.TEXT),-1,16);
+                ui.add(info,ui.label((sim?"模拟不限次数":"今日胜场 "+wins+"/"+lim)+(open?"":" · 已隐藏"),
+                    10,open?0xff6ce9b6:GmUi.DIM),-1,14);
                 ui.weight(row,info,1);
+                TextView records=ui.button("战绩",()->new GmRushRecords(ui,it,sim));
+                ui.add(row,records,-2,25); ui.gap(row,4);
+                TextView pick=ui.button("选增益",()->showBossRushBuffs(it));
+                ui.enabled(pick,idle);
+                ui.add(row,pick,-2,25); ui.gap(row,4);
                 TextView only=ui.button("仅显示此关",()->bossRushOp("mode","mode","single","selected",aid,"已仅显示 "+nm));
                 ui.style(only,"single".equals(modeVal)&&selectedAid==aid);
-                ui.add(row,only,-2,24); ui.gap(row,4);
-                TextView pick=ui.button("选增益",()->showBossRushBuffs(it));
-                ui.add(row,pick,-2,24);
-                ui.add(list,row,-1,40); ui.gap(list,3);
+                ui.enabled(only,idle&&!sim);
+                ui.add(row,only,-2,25);
+                ui.add(list,row,-1,40);
+                if(i+1<items.length()) ui.gap(list,3);
             }
         };
         data.observers.add(render);
@@ -198,7 +243,7 @@ final class GmBattleTab {
                 if(opts==null||opts.length()==0) return;
                 String[] labels=new String[opts.length()];
                 int[] ids=new int[opts.length()];
-                int cur=0;
+                int cur=-1;
                 for(int j=0;j<opts.length();j++) {
                     JSONObject o=opts.optJSONObject(j);
                     ids[j]=o.optInt("id");
@@ -211,7 +256,7 @@ final class GmBattleTab {
                         dd.dismiss();
                         data.commands.send(
                             GmCommands.command("bossrush_op","operation","buff","activity_id",aid,"pool_id",pid,"buff_id",ids[which]),
-                            reply->applied(reply,"已保存增益："+labels[which].split(" — ")[0]));
+                            reply->applied(reply,"已选择 "+labels[which].split(" — ")[0]+"，请重新进入战场"));
                     })
                     .setNegativeButton("取消",null)
                     .show();

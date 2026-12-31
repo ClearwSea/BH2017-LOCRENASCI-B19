@@ -166,7 +166,7 @@ UPDATE_CONTENT_V032 = (
 
 
 UPDATE_CONTENT_V033 = (
-    '<color=#FF4040FF>当前版本为V0.3.3</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
+    '<color=#FF4040FF>该公告面向V0.3.3</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\xa0<color=#FF4040FF>尝试修复</color> <b>七日登录奖励及月签到卡死问题</b>。修复部分情况下领取签到奖励后持续加载、点击领取无响应或无法进入舰桥的问题。\n'
@@ -187,7 +187,7 @@ UPDATE_CONTENT_V033 = (
 
 
 UPDATE_CONTENT_V040 = (
-    '<color=#FF4040FF>当前版本为V0.4.0</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
+    '<color=#FF4040FF>该公告面向V0.4.0</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\u00a0<color=#FF4040FF>新增</color><b>X86架构模拟器支持（实验性）</b>，\n目标模拟器版本：<color=#00C3FFFF>雷电模拟器9.5.39.0（Android9）</color>\n'
@@ -204,7 +204,7 @@ UPDATE_CONTENT_V040 = (
 )
 
 UPDATE_CONTENT_V042 = (
-    '<color=#FF4040FF>当前版本为V0.4.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '<color=#FF4040FF>该公告面向V0.4.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\xa0<color=#FF4040FF>新增</color>无尽深渊<b>连续挑战功能</b>，通关后可直接进入下一层。\n'
@@ -257,7 +257,7 @@ UPDATE_CONTENT_V045 = (
 
 
 UPDATE_CONTENT_V050 = (
-    '<color=#FF4040FF>当前版本为V0.5.0</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '<color=#FF4040FF>该公告面向V0.5.0</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\xa0<color=#FF4040FF>开放</color><b>卡莲幻想VII</b>空间挑战，普通、困难、噩梦共48关。首次选择难度后，将直接定位到思维空间。\n'
@@ -290,7 +290,7 @@ UPDATE_CONTENT_V050 = (
 
 
 UPDATE_CONTENT_V052 = (
-    '<color=#FF4040FF>当前版本为V0.5.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '<color=#FF4040FF>该公告面向V0.5.2</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
     '\n'
     '<color=#00C3FFFF>本次修复与改进</color>\n'
     '1.\xa0<color=#FF4040FF>新增</color>本地拟真<b>好友与家园社交</b>。保留2名锁定初始好友，扩充至40名独立UID拟真好友池（符合早期崩三风格的50组昵称）；支持申请延迟自动通过、每日主动申请、按原表消耗帮助修建筑/训练、每日回访记录、1小时助战冷却及深渊偶遇好友客串。\n'
@@ -311,6 +311,38 @@ UPDATE_CONTENT_V052 = (
     '\n'
     '<color=#00C3FFFF>更新提示</color>\n'
     '请使用V1.1.2及以上版本打包器，导入B19-V0.5.2构建主包，选择V0.3.3配套补充资源包重新构建APK。覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
+    '\n'
+    '<color=#00C3FFFF>问题反馈</color>\n'
+    '如遇异常，请提交issue，并尽可能提供启动页完整版本号、手机型号或模拟器版本、页面/关卡名称、操作步骤及报错截图。涉及存档的问题，请同时保留出错时的存档，方便复现与排查，感谢。\n'
+    '\n'
+    '——来自 <color=#00C3FFFF>GITHUB/ClearwSea</color>\n'
+    '鸣谢 Hssssssssi，以及各位AI。'
+)
+
+
+UPDATE_CONTENT_V053 = (
+    '<color=#FF4040FF>当前版本为V0.5.3</color>。此版本由独立打包器进行构建，并未同整包进行完善验收，遇见BUG是正常情况，请提交issue反馈。\n'
+    '\n'
+    '<color=#00C3FFFF>本次修复与改进</color>\n'
+    '1.\xa0<color=#FF4040FF>新增</color><b>深层战场模拟挑战</b>。风之战场、崩坏战场、机械战场均可反复练习。\n'
+    '2.\xa0<color=#FF4040FF>新增</color><b>深层战场战绩查询</b>。点击战场旁的<color=#00C3FFFF>「战绩」</color>，可分别查看正式与模拟挑战的最快通关记录，以及最近8场的阵容、增益和用时。\n'
+    '3.\xa0<color=#FF4040FF>修复</color><b>崩坏战场</b>显示还有挑战次数却无法进入的问题。三个战场均按各自当天的胜场计算剩余次数。\n'
+    '4.\xa0<color=#FF4040FF>修复</color><b>机械战场</b>中近战角色打不到<b>MSR-7 天父</b>的问题。击败前两波敌人后，将转入天父专用场地，沿用剩余挑战时间。\n'
+    '5.\xa0<color=#FF4040FF>修复</color><b>樱色轮回</b>紧急委托进行中，从天守阁回村时可能报错的问题。\n'
+    '6.\xa0<color=#FF4040FF>修正</color><b>樱色轮回</b>20个紧急委托的奖励预览，使其与实际发放的奖励一致。\n'
+    '7.\xa0<color=#FF4040FF>修复</color>点击<b>绯玉丸</b>身旁的罐子时提示「FAIL」、无法领取「材料收集」奖励的问题。\n'
+    '8.\xa0<color=#FF4040FF>修复</color><b>记忆战场</b>中卡莲施放十字架后战斗可能卡住的问题。\n'
+    '9.\xa0因部分原因，<color=#FF4040FF>更改</color>了<b>应用图标和名称</b>。\n'
+    '\n'
+    '<color=#00C3FFFF>温馨提示</color>\n'
+    'GM面板「深渊与战场」中的「Boss Rush」已改名为<color=#00C3FFFF>「深层战场」</color>。点击「开启模拟」或「恢复正式」后，请重新进入深层战场。重启游戏后会恢复正式模式，并清空模拟战绩。\n'
+    '\n'
+    '正式挑战每次入场消耗10体力。每个战场每天可获胜3次，战败或退出不扣次数。胜场于北京时间<color=#00C3FFFF>每日04:00</color>重置。\n'
+    '\n'
+    '完成番外篇<color=#00C3FFFF>「奇怪的声音」</color>且绯玉丸达到<color=#00C3FFFF>8级</color>后，即可点击罐子领取首份材料。每次领取后需等待23小时，奖励不会累积。\n'
+    '\n'
+    '<color=#00C3FFFF>更新提示</color>\n'
+    '请使用V1.1.2及以上版本打包器，导入B19-V0.5.3构建主包，选择V0.5.3配套补充资源包重新构建APK。覆盖安装前，请先在启动页导出当前存档并妥善保管。\n'
     '\n'
     '<color=#00C3FFFF>问题反馈</color>\n'
     '如遇异常，请提交issue，并尽可能提供启动页完整版本号、手机型号或模拟器版本、页面/关卡名称、操作步骤及报错截图。涉及存档的问题，请同时保留出错时的存档，方便复现与排查，感谢。\n'
@@ -477,6 +509,12 @@ def response(name, account, values=None, *, account_path=None):
         title_button="更新公告V0.5.2", title="", event_date_str="", content=UPDATE_CONTENT_V052,
         banner_path="Server19/Announcement/Update", mark=0,
         begin_time=1767225600, end_time=2145916800, update_time=1798156800,
+    ) for show_type in (0, 1)]
+    announcements += [dict(
+        id=201941 + show_type, type=show_type, weight=116,
+        title_button="更新公告V0.5.3", title="", event_date_str="", content=UPDATE_CONTENT_V053,
+        banner_path="Server19/Announcement/Update", mark=0,
+        begin_time=1767225600, end_time=2145916800, update_time=1798732800,
     ) for show_type in (0, 1)]
     bulletins = announcements + [banner_standard, banner_ziyuan]
     whole = int((values or {}).get("type", 1)) in (0, 1)

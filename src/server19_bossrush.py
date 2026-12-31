@@ -7,10 +7,12 @@ rows (150001..150003). Never accepts unknown activity, pool, or buff IDs.
 from __future__ import annotations
 
 from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 
 import server19_business_clock as clock
 import server19_stage as stage
+import server19_bossrush_practice as practice
 
 HANDLED_REQUESTS = frozenset((
     "GetBossRushActivityReq",
@@ -71,6 +73,7 @@ STAGE_CONFIGS = {
         "briefPicPath": "SpriteOutput/LevelBriefPic/ActPicVallige18",
         "detailPicPath": "SpriteOutput/LevelDetailPic/ScenePicVallige18",
         "luaFile": "Lua/Levels/ALPHA01/Activity_Annual_BossRush_1.lua",
+        "RecordLevelType": 2,
         "fastBonusTime": 300,
         "sonicBonusTime": 240,
         "hardLevel": 65,
@@ -118,6 +121,7 @@ STAGE_CONFIGS = {
         "briefPicPath": "SpriteOutput/LevelBriefPic/ActPicHimekoRelic01",
         "detailPicPath": "SpriteOutput/LevelDetailPic/ScenePicHimekoRelic01",
         "luaFile": "Lua/Levels/ALPHA01/Activity_Annual_BossRush_2.lua",
+        "RecordLevelType": 2,
         "fastBonusTime": 300,
         "sonicBonusTime": 240,
         "hardLevel": 65,
@@ -165,6 +169,7 @@ STAGE_CONFIGS = {
         "briefPicPath": "SpriteOutput/LevelBriefPic/ActPicMEStreet19",
         "detailPicPath": "SpriteOutput/LevelDetailPic/ScenePicMEStreet19",
         "luaFile": "Lua/Levels/ALPHA01/Activity_Annual_BossRush_3.lua",
+        "RecordLevelType": 2,
         "fastBonusTime": 300,
         "sonicBonusTime": 240,
         "hardLevel": 65,
@@ -289,6 +294,20 @@ def _runtime(account: dict, now=None) -> dict:
     return rt
 
 
+def sync_stage_counts(account: dict, rows: list[dict], now=None) -> None:
+    """Project the daily win quota onto native Stage rows, including pre-0.5.3 saves.
+
+    Read-only with respect to the runtime. Old saves may carry an unbounded
+    lifetime Begin count. It is not evidence that any battle was won.
+    """
+    rt = account.get("boss_rush_runtime") or {}
+    wins = rt.get("wins", {}) if isinstance(rt, dict) and rt.get("day") == clock.day_key(now) else {}
+    for row in rows:
+        aid = STAGE_ACTIVITY.get(row["id"])
+        if aid is not None:
+            row["enter_times"] = int(wins.get(str(aid), 0) or 0)
+
+
 def completed_today(account: dict, activity_id: int, now=None) -> int:
     rt = _runtime(account, now)
     return int(rt["wins"].get(str(activity_id), 0) or 0)
@@ -301,14 +320,15 @@ def record_win(account: dict, stage_id: int, now=None) -> None:
     rt = _runtime(account, now)
     key = str(aid)
     rt["wins"][key] = int(rt["wins"].get(key, 0) or 0) + 1
+    sync_stage_counts(account, account.get("stage_list", []), now)
 
 
-def is_open(activity_id: int, account: dict | None = None) -> bool:
+def is_open(activity_id: int, account: dict | None = None, now=None) -> bool:
     if activity_id not in ACTIVITY_IDS:
         return False
     if account is None:
         return True
-    rt = _runtime(account)
+    rt = _runtime(account, now)
     if rt["mode"] == "single":
         return rt["selected"] == activity_id
     return True
@@ -343,11 +363,104 @@ def validate_active(active: dict, config: dict) -> bool:
         return False
 
 
-def stage_snapshots(account: dict) -> list[dict]:
+HISTORY_LIMIT = 8
+
+
+def capture_team(account, active, trials):
+    """Remember the exact pre-battle settings, even if GM choices later change."""
+    sid = active["stage_id"]
+    aid = STAGE_ACTIVITY[sid]
+    chosen = _state(account).get(str(aid), {})
+    pool_ids = _activity_map().get(aid, {}).get("buffPool", ())
+    pools = _pool_map()
+    active["boss_rush_team"] = {
+        "trials": list(trials or ())[:3],
+        "buffs": [chosen[str(pid)] for pid in pool_ids
+                  if isinstance(chosen, dict) and chosen.get(str(pid)) in pools.get(pid, [])],
+    }
+
+
+def record_result(account, active, body, level, practice=False):
+    """Called once after validation, before the ordinary minimum time is updated."""
+    sid = active["stage_id"]
+    history = account.get("boss_rush_history")
+    if not isinstance(history, dict):
+        history = account["boss_rush_history"] = {}
+    saved = history.get(str(sid))
+    if not isinstance(saved, dict):
+        saved = history[str(sid)] = {}
+    row = {
+        "time": int(clock.local_now().timestamp()),
+        "status": body["end_status"],
+        "seconds": body.get("stage_pass_time", 0),
+        "team": list(active.get("avatar_id_list", []))[:3],
+        "revives": active.get("revive_times", 0),
+        **active.get("boss_rush_team", {}),
+    }
+    for key in ("max_combo_num", "be_hit_times", "evade_success_times"):
+        if type(body.get(key)) is int:
+            row[key] = body[key]
+    recent = saved.get("recent")
+    saved["recent"] = [row] + (recent[:HISTORY_LIMIT - 1] if isinstance(recent, list) else [])
+    best = saved.get("best")
+    if not isinstance(best, dict):
+        best = {}
+    old = best.get("seconds") if practice else level.get("min_stage_time")
+    if row["status"] == stage.STAGE_WIN and row["seconds"] and (
+            not old or row["seconds"] < old or (row["seconds"] == old and not best)):
+        saved["best"] = deepcopy(row)
+
+
+@lru_cache(maxsize=1)
+def _avatar_names():
+    return {r["ID"]: r["Text"] for r in stage._table("textmap")
+            if str(r.get("ID", "")).startswith("Avatar_ShortName_") and r.get("Text")}
+
+
+def history_view(history, sid, minimum=None):
+    """A pre-existing time can stand alone. Never invent a matching lineup."""
+    saved = history.get(str(sid), {}) if isinstance(history, dict) else {}
+    if not isinstance(saved, dict):
+        saved = {}
+
+    def format_row(row):
+        avatars = _avatar_names()
+        return {"time": clock.local_now(row["time"]).strftime("%m-%d %H:%M"),
+                "status": row["status"], "seconds": row["seconds"],
+                "team": [avatars.get(f"Avatar_ShortName_{a}", str(a)) for a in row["team"][:3]],
+                "trials": sum(bool(v) for v in row.get("trials", [])),
+                "revives": row.get("revives", 0),
+                **{k: row[k] for k in ("max_combo_num", "be_hit_times", "evade_success_times") if k in row},
+                "buffs": [BUFF_TEXT_ZH[b][0] for b in row.get("buffs", []) if b in BUFF_TEXT_ZH]}
+
+    def safe_view(row):
+        try:
+            return format_row(row) if isinstance(row, dict) else None
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            return None
+
+    best = safe_view(saved.get("best"))
+    if minimum is not None and (not best or best["seconds"] != minimum):
+        best = {"seconds": minimum} if minimum else None
+    recent = saved.get("recent")
+    return {"best": best, "recent": [v for row in recent[:HISTORY_LIMIT]
+                                     if (v := safe_view(row))] if isinstance(recent, list) else []}
+
+
+def project_stage_counts(account, rows, now=None):
+    """Only packet copies can advertise free practice. Never persist this view."""
+    sync_stage_counts(account, rows, now)
+    if practice.enabled():
+        for row in rows:
+            if row["id"] in STAGE_ACTIVITY:
+                row.update(enter_times=0, stamina_discount=0)
+
+
+def stage_snapshots(account: dict, now=None) -> list[dict]:
     if account.get("main", {}).get("level", 1) < 15:
         return []
     stored = {r["id"]: r for r in account.get("stage_list", []) if isinstance(r, dict) and "id" in r}
-    return [deepcopy(stored.get(sid, {
+    rows = [deepcopy(stored.get(sid, {
         "id": sid,
         "progress": 0,
         "enter_times": 0,
@@ -357,6 +470,8 @@ def stage_snapshots(account: dict) -> list[dict]:
         "stamina_discount": 100,
         "is_done": False,
     })) for sid in BATTLE_STAGE_IDS]
+    project_stage_counts(account, rows, now)
+    return rows
 
 
 def update_activity_list(activity: dict, account: dict, now=None) -> None:
@@ -370,7 +485,7 @@ def update_activity_list(activity: dict, account: dict, now=None) -> None:
     start, end = clock.day_bounds(now)
     act_end = start + 7 * 86400
     for aid in ACTIVITY_IDS:
-        if not is_open(aid, account):
+        if not is_open(aid, account, now):
             continue
         sid = next(s for s, a in STAGE_ACTIVITY.items() if a == aid)
         rec = deepcopy(previous.get(aid, {}))
@@ -381,7 +496,7 @@ def update_activity_list(activity: dict, account: dict, now=None) -> None:
             end_time=end,
             activity_begin_time=start,
             activity_end_time=act_end,
-            enter_times=completed_today(account, aid, now),
+            enter_times=0 if practice.enabled() else completed_today(account, aid, now),
         )
         activity["activity_list"].append(rec)
 
@@ -410,7 +525,7 @@ def _handle(name: str, account: dict, values: dict) -> tuple[tuple[str, dict] | 
             bid = chosen.get(str(pid))
             if not (isinstance(bid, int) and bid in set(opts)):
                 # Keep one entry per pool slot so 1.9 BossRushPageContext avoids ArgumentOutOfRangeException,
-                # while buff_id=0 avoids stalling LoadingPageContext on absent Level_BossRush_Buff_* abilities.
+                # Keep unselected slots empty. Only return a buff the player explicitly selected.
                 bid = 0
             buff_list.append({"pool_id": pid, "buff_id": bid})
         return (rsp_name, {"retcode": 0, "buff_list": buff_list}), False
@@ -432,8 +547,14 @@ def response(name: str, account: dict, values=None, *, account_path=None):
     if name not in HANDLED_REQUESTS:
         return None
     values = values or {}
-    path = Path(account_path or stage.DEFAULT_ACCOUNT).resolve() if account_path is not None else None
-    if path is None:
+    path = Path(account_path or stage.DEFAULT_ACCOUNT).resolve()
+    if practice.enabled(path):
+        with stage._transaction_lock(path):
+            state = practice.session(path)
+            if name == "ChooseBossRushBuffReq" and state.get("active"):
+                return "ChooseBossRushBuffRsp", {"retcode": 1}
+            return _handle(name, {"boss_rush_data": state["buffs"]}, values)[0]
+    if account_path is None:
         pkt, _ = _handle(name, account, values)
         return pkt
     with stage._transaction_lock(path):
@@ -448,11 +569,15 @@ def response(name: str, account: dict, values=None, *, account_path=None):
 
 # --- GM control helpers (used by server19_gm_overlay.py) ---
 
-def gm_describe(account: dict) -> dict:
+def gm_describe(account: dict, path=None) -> dict:
+    account = dict(account, boss_rush_runtime=deepcopy(account.get("boss_rush_runtime")))
+    practice_state = practice.session(path)
+    sim = practice.enabled(path)
+    stored = {row["id"]: row for row in account.get("stage_list", []) if isinstance(row, dict) and "id" in row}
     acts = _activity_map()
     pools = _pool_map()
     rt = _runtime(account)
-    store = _state(account)
+    store = practice_state["buffs"] if sim else _state(account)
     items = []
     for aid in ACTIVITY_IDS:
         sid = next(s for s, a in STAGE_ACTIVITY.items() if a == aid)
@@ -476,17 +601,30 @@ def gm_describe(account: dict) -> dict:
             "limit": DAILY_LIMIT,
             "open": is_open(aid, account),
             "pools": pool_rows,
+            "formal": history_view(account.get("boss_rush_history"), sid,
+                                   stored.get(sid, {}).get("min_stage_time", 0)),
+            "simulation": history_view(practice_state.get("history"), sid),
         })
     return {
+        "practice": sim,
+        "active": bool(practice_state.get("active") or account.get("stage_runtime", {}).get("active")),
         "mode": rt["mode"],
         "selected": rt["selected"],
         "items": items,
     }
 
 
-def gm_command(account: dict, request: dict) -> dict:
+def gm_command(account: dict, request: dict, path=None) -> dict:
     op = request.get("operation")
-    rt = _runtime(account)
+    if op == "practice":
+        practice.switch(account, path, request)
+        return gm_describe(account, path)
+    if op in ("buff", "mode", "reset") and (practice.session(path).get("active")
+            or account.get("stage_runtime", {}).get("active")):
+        raise ValueError("请先结束当前战斗")
+    if practice.enabled(path) and op in ("mode", "reset"):
+        raise ValueError("请先退出深层战场模拟挑战")
+    rt = _runtime(account) if op in ("reset", "mode") else None
     if op == "mode":
         mode = request.get("mode")
         sel = int(request.get("selected", rt["selected"]) or rt["selected"])
@@ -498,13 +636,15 @@ def gm_command(account: dict, request: dict) -> dict:
         rt["selected"] = sel
     elif op == "reset":
         rt["wins"] = {}
+        sync_stage_counts(account, account.get("stage_list", []))
     elif op == "buff":
         aid = int(request.get("activity_id", 0) or 0)
         pid = int(request.get("pool_id", 0) or 0)
         bid = int(request.get("buff_id", 0) or 0)
-        pkt, _ = _handle("ChooseBossRushBuffReq", account, {"activity_id": aid, "pool_id": pid, "buff_id": bid})
+        target = {"boss_rush_data": practice.session(path)["buffs"]} if practice.enabled(path) else account
+        pkt, _ = _handle("ChooseBossRushBuffReq", target, {"activity_id": aid, "pool_id": pid, "buff_id": bid})
         if not pkt or pkt[1].get("retcode") != 0:
             raise ValueError("无效的增益选择")
     elif op not in (None, "state"):
         raise ValueError("未知 Boss Rush 操作")
-    return gm_describe(account)
+    return gm_describe(account, path)

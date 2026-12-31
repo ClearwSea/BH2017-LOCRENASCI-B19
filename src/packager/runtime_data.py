@@ -57,9 +57,12 @@ def resource_capabilities(native, resource_manifest):
         from .fast_mode import ARM as arm_sha, X86 as x86_sha
         current = {b'\x28\x00': arm_sha,
                    b'\x03\x00': x86_sha}
-        if triplet == (current[elf[18:20]],
-                       '898a5e43dbd685594456a7eacad4c96fe4c1a181fc5d9c873007434ca10b0521',
-                       'b92a045adcdaa83aae7fd63eb416d6eda783cd1748f7c1c7d863a9b7627c917d'):
+        # The activity conversion preserves all four skill roots. Only the
+        # two reviewed tables qualify, with the same ABI and string map.
+        from .activity_abilities import SOURCE_SHA256, PROJECTED_SHA256
+        if (triplet[0] == current[elf[18:20]]
+                and triplet[1] == '898a5e43dbd685594456a7eacad4c96fe4c1a181fc5d9c873007434ca10b0521'
+                and triplet[2] in (SOURCE_SHA256, PROJECTED_SHA256)):
             roots = {**_COMBO_RESIST_ROOTS, **_ORDINARY_SHIELD_ROOTS}
             if stringmap.split(b'\x1f')[22617:22618] != [b'BH3Issue24OrdinaryShieldOff']:
                 return []

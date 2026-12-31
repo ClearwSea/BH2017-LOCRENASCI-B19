@@ -131,6 +131,8 @@ def build(config, reuse_data=None, resume=False):
             stage('fuka-story-ai-compat', lambda: fuka_compat.apply(work / 'native/libil2cpp.so'))
         stage('six-stage-reward-tables', lambda: resources.repair_stage_tables(work))
         stage('quick-duty-client-tables', lambda: quick_duty.apply(work / 'resources'))
+        from . import sakura_quest_preview
+        stage('sakura-quest-preview', lambda: sakura_quest_preview.apply(work))
         from . import everlasting_ch3_fix
         stage('everlasting-ch3-baked-fix', lambda: everlasting_ch3_fix.apply(work))
         stage('fuka-ai-plan-a', lambda: save_compat_overlay.apply_fuka_ai_plan_a(work))
@@ -144,6 +146,9 @@ def build(config, reuse_data=None, resume=False):
         stage('extra-story-levels', lambda: extra_modes.prepare(work, config['client24']))
         from . import social_armada_overlay
         stage('social-armada-resources', lambda: social_armada_overlay.prepare_resources(work))
+        from . import activity_abilities
+        stage('activity-abilities', lambda: activity_abilities.apply(
+            work / 'resources/private/data/bh3-server19-baked/_baked'))
         stage('resource-packs', lambda: resources.pack(work / 'resources', work / 'embedded'))
         from . import signin_overlay
         stage('signin-recovery', lambda: signin_overlay.apply(work))

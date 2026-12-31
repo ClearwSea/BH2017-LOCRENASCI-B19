@@ -1,22 +1,22 @@
 {
   "schema": 1,
-  "version": "0.5.2",
+  "version": "0.5.3",
   "hosts": {
     "armeabi-v7a": {
       "file": "host-armeabi-v7a.zip",
       "abi": "armeabi-v7a",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "entries": 35,
-      "size": 23680854,
-      "sha256": "06ab4b7fdbef2bc977b4dbf74e510fc3307cb2038eff405a64735a41f3c676bc"
+      "size": 23685029,
+      "sha256": "1ba124da3a85b045a8773f8cfa5a8c9ec74562ecb229c60a962e2b3358ca2933"
     },
     "x86": {
       "file": "host-x86.zip",
       "abi": "x86",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "entries": 35,
-      "size": 26018093,
-      "sha256": "0a59f9a989d8407a7d4a6d97819ed75a3b5aed285741a8dc5f1e5a5c896911c0"
+      "size": 26022102,
+      "sha256": "a83e05f1b2c87766d7455e381d903012175aa487aef64e0f108d5ee25cf902a5"
     }
   }
 }
